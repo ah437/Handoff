@@ -31,7 +31,7 @@ I built it around one example. **Brightwater Mechanical** services heating and c
 
 ![Seven things the customer asked for, each marked Proven with the evidence next to it](docs/images/proven.png)
 
-The last two rows in that picture are things the customer wanted and Handoff can't do. They stay on the list, so nobody finds out after buying.
+The last two rows are things the customer wanted that aren't included. They stay on the list, so nobody finds out after buying.
 
 ## When something breaks
 
@@ -51,7 +51,7 @@ cd Handoff
 ./start.sh
 ```
 
-Open http://localhost:8069 and sign in with `admin` / `admin`. Brightwater is waiting in the Handoff app. For Brightwater's website, run `./start.sh live` instead, then `python examples/website/site.py`.
+Open http://localhost:8069 and sign in with `admin` / `admin`. Brightwater is waiting in the Handoff app. To see the website part, clear it with `docker compose down -v`, run `./start.sh live`, then `python examples/website/site.py`.
 
 ## The whole deal, start to finish
 
