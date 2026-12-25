@@ -1,9 +1,0 @@
-{% extends "base.html" %}{% block title %}Possible duplicates - Handoff{% endblock %}
-{% block main %}<h1>Possible duplicates</h1><p class="sub">These customers look similar to one already in billing. Choose whether they are the same company.</p>
-{% set fields=[('companyName','Company'),('street','Street'),('city','City'),('postalCode','Postal code'),('phone','Phone'),('billingEmail','Email')] %}
-{% for r in reviews %}<section class="card review"><strong>{{ r.incoming.companyName }}</strong> <span class="mute">{{ '%.0f' % (r.score*100) }}% match with {{ r.candidate.id }}</span>
-<div class="scroll"><table><thead><tr><th></th><th>New deal in CRM</th><th>Already in billing</th></tr></thead><tbody>{% for f,l in fields %}<tr class="{{ 'same' if r.incoming[f]==r.candidate[f] else '' }}"><th scope="row">{{ l }}</th><td>{{ r.incoming[f] or '–' }}</td><td class="{{ '' if r.incoming[f]==r.candidate[f] else 'diff' }}">{{ r.candidate[f] or '–' }}</td></tr>{% endfor %}</tbody></table></div>
-<ul class="why mute">{% for w in r.reasons %}<li>{{ w }}</li>{% endfor %}</ul>
-{% if r.decision %}<p class="mute">{{ 'Linked to the existing customer' if r.decision=='link' else 'Created as a new customer' }} by {{ r.decided_by }}. <a href="/runs/{{ r.run_id }}">See the handoff</a></p>
-{% elif person.can('review') %}<div class="actions"><form method="post" action="/reviews/{{ r.id }}/link"><button>Same company, link them</button></form><form method="post" action="/reviews/{{ r.id }}/create"><button class="alt">Different company, create new</button></form></div>{% else %}<p class="mute">Waiting for billing to decide.</p>{% endif %}</section>
-{% else %}<p class="card empty">No possible duplicates.</p>{% endfor %}{% endblock %}

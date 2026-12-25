@@ -1,0 +1,11 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+project_user,project,model_handoff_project,group_user,1,1,1,0
+project_manager,project,model_handoff_project,group_manager,1,1,1,1
+file_user,file,model_handoff_file,group_user,1,1,1,1
+column_user,column,model_handoff_column,group_user,1,1,1,1
+question_user,question,model_handoff_question,group_user,1,1,1,1
+fix_user,fix,model_handoff_fix,group_user,1,1,1,1
+run_user,run,model_handoff_run,group_user,1,0,0,0
+line_user,line,model_handoff_run_line,group_user,1,0,0,0
+check_user,check,model_handoff_run_check,group_user,1,0,0,0
+link_user,link,model_handoff_link,group_user,1,0,0,0

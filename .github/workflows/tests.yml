@@ -1,20 +1,25 @@
 name: Tests
 on: [push, pull_request]
-permissions:
-  contents: read
 jobs:
-  test:
+  engine:
+    name: Engine
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env: {POSTGRES_USER: handoff, POSTGRES_PASSWORD: handoff, POSTGRES_DB: handoff_test}
-        ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U handoff" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.13", cache: pip}
-      - run: pip install -r requirements.txt
-      - run: python -m pytest -q
-      - run: docker build -t handoff .
+        with: {python-version: "3.12"}
+      - run: pip install pytest openpyxl
+      - run: pytest -q
+      - run: python tools/evaluate.py 30
+  odoo:
+    name: Inside Odoo 19
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Module tests
+        run: docker compose run --rm odoo odoo -d test -i handoff --test-tags /handoff,/service_contracts --stop-after-init
+      - name: The README's start command works
+        run: |
+          ./start.sh | tee out.txt
+          link=$(grep -o "/my/handoff/1?access_token=[a-z0-9-]*" out.txt)
+          curl -sf --retry 20 --retry-delay 2 --retry-all-errors "http://localhost:8069$link" | grep "13 questions"

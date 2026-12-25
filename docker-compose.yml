@@ -1,7 +1,15 @@
-# PostgreSQL only. The app itself runs with ./run.sh.
+# Odoo with Handoff in it, and its database. The password is only for this local demo.
 services:
   db:
     image: postgres:16
-    environment: {POSTGRES_USER: handoff, POSTGRES_PASSWORD: handoff, POSTGRES_DB: handoff}
-    ports: ["127.0.0.1:5432:5432"]
-    volumes: ["./tools/create_test_db.sql:/docker-entrypoint-initdb.d/test.sql:ro"]
+    environment: {POSTGRES_USER: odoo, POSTGRES_PASSWORD: odoo, POSTGRES_DB: postgres}
+    healthcheck: {test: ["CMD", "pg_isready", "-U", "odoo"], interval: 3s, retries: 20}
+    volumes: ["db:/var/lib/postgresql/data"]
+  odoo:
+    image: odoo:19.0
+    depends_on: {db: {condition: service_healthy}}
+    environment: {HOST: db, USER: odoo, PASSWORD: odoo, HANDOFF_SAMPLES: /mnt/samples}
+    ports: ["127.0.0.1:8069:8069"]
+    volumes: ["files:/var/lib/odoo", "./addons:/mnt/extra-addons:ro", "./samples:/mnt/samples:ro"]
+    command: odoo -d handoff
+volumes: {db: {}, files: {}}

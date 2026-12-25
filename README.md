@@ -1,82 +1,83 @@
 # Handoff
 
-When a company signs a new customer, someone usually has to copy that customer's details from the sales system into billing, and then again into the support system. It's slow, details get missed, and sometimes the same customer ends up in billing twice.
+[![Tests](https://github.com/ah437/Handoff/actions/workflows/tests.yml/badge.svg)](https://github.com/ah437/Handoff/actions/workflows/tests.yml)
 
-Handoff does that copying automatically, and asks a person when it isn't sure.
+An Odoo app that moves a new customer's spreadsheets into their new system, and shows that nothing got lost along the way.
 
-![A deal is closed, a possible duplicate is checked, and all three systems end up with the same customer](docs/images/demo.gif)
+![The customer answers questions, the move is rehearsed, and the customer approves it](docs/images/handoff.gif)
 
-I'm a Business Technology Management student, and this is a personal project. I built it around a made-up heating and refrigeration company called Brightwater Mechanical, so I'd have realistic people and problems to design for.
+## The problem
+
+When a company buys new software, someone has to move their old data into it. It usually arrives as a few spreadsheets that don't agree with each other. The same customer is in there twice, a contract has no price, and nobody can tell if 06/01/2019 means January or June.
+
+It's easy to guess, load it and find the mistakes months later. I wanted to build something that asks instead of guessing, and that lets the customer see the result before it's final.
+
+The example customer is Brightwater Mechanical, a made-up company that services heating and cooling equipment. It has 180 customers, 650 pieces of equipment and 141 service contracts, spread over three messy files.
 
 ## How it works
 
-1. A salesperson marks a deal as closed.
-2. Handoff checks that nothing important is missing, like a contact email.
-3. It looks for the same company in billing. "Harbour Foods Ltd" and "Harbor Foods Limited" are probably the same customer, so it stops and lets someone in billing decide.
-4. It sets the customer up in billing and opens a case for the support team.
-5. It updates the sales system, so everyone can see it's done.
+1. **Read the files.** Handoff works out which list is which and where each column goes. It fixes the safe things by itself, like phone formats and amounts written as `27 500,00 $`.
+2. **Ask the customer.** Anything that needs a decision becomes a plain question on a private page. The customer doesn't need an account.
+3. **Rehearse.** It does the whole move for real inside the database, checks the result, then rewinds so nothing is left behind.
+4. **Get approval.** The customer sees how the rehearsal compares with their files and signs off. If any file or answer changes the result after that, the approval no longer counts.
+5. **Go live.** The same load runs again and is kept this time. Either everything goes in or nothing does.
+6. **Follow up.** It can load newer files without overwriting edits people have made in Odoo. It can also undo the move, but not once someone has started working with the data.
 
-![The main page, showing which customers are done, retrying or missing details](docs/images/console.png)
+![The check a customer sees before they approve](docs/images/rehearsal.png)
 
-## More than the integration
-
-Connecting the systems is only part of the job, so I also built the parts that come before and after:
-
-- **Discover:** enter a company's numbers to see if the project is worth doing. Sometimes the answer is no.
-- **Prove:** run six live checks, including what happens when a system goes down.
-- **Launch:** test the connections and look for bad data before going live.
-- **Support:** open a ticket with the technical details already attached.
-- **Success:** see which teams actually use it, and who might need a call.
-
-![The discover, prove, launch, support and success pages](docs/images/lifecycle.gif)
-
-## The hardest part
-
-Say Handoff asks billing to create a customer. Billing does it, but the connection drops before the reply comes back. If Handoff just tries again, there are now two customers.
-
-To avoid that, every record carries the ID from the sales system, and Handoff looks for that ID before creating anything. If something fails halfway, it picks up from the last finished step.
-
-I wrote about this and other decisions, including when a tool like Zapier would be the better choice, in the [architecture notes](docs/04-architecture.md).
+Every row in the files ends up loaded, merged, left out with a reason, or waiting for an answer. The totals have to add up before a move can go live.
 
 ## Built with
 
-- **Python and FastAPI** for the app and its API
-- **PostgreSQL** for the data, the job queue and the history
-- **REST APIs and webhooks** to connect the systems, using JSON for two of them and XML for the older billing system
-- **OAuth 2.0 and single sign-on**, with different access for each team
-- **pytest and Postman** for testing, with the tests running on GitHub after every push
+- **Odoo 19** and **Python** for the app, screens, access rights and customer page
+- **PostgreSQL** for the data, with savepoints for the rehearsal
+- **Odoo's JSON-2 API** for a small command line tool
+- **Docker** and **GitHub Actions** to run it and test it
 
-![How the systems connect](docs/images/architecture.svg)
+The part that reads and checks files is plain Python and doesn't know about Odoo, so it can be tested in seconds.
+
+```
+addons/handoff/engine/      reads files, matches columns, finds problems
+addons/handoff/             the Odoo app: questions, rehearsal, go-live, undo, customer page
+addons/service_contracts/   a small app for contracts and visits, which the data moves into
+tools/                      command line tool, sample files, accuracy check
+```
 
 ## Try it
 
-You need Python 3.11 or newer, and Docker for the database.
+You need Docker.
 
-```bash
-git clone https://github.com/ah437/Handoff.git && cd Handoff
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-docker compose up -d
-./run.sh
+```
+git clone https://github.com/ah437/Handoff.git
+cd Handoff
+./start.sh
 ```
 
-1. Open http://127.0.0.1:8000, sign in and pick **Sam Rivera**, who can see everything.
-2. Open http://127.0.0.1:9000 and close the **Harbor Foods** deal.
-3. Go back to Handoff and decide whether it's a duplicate.
+Open http://localhost:8069, sign in with `admin` / `admin`, and open Handoff. Brightwater is already there with 13 questions waiting. **Customer's Page** shows what the customer sees.
 
-To run the tests, use `python -m pytest`. To fill the Success page with sample history, use `python tools/seed_history.py`.
+To use the command line tool, make an API key in your Odoo profile first. The commands are at the top of [`tools/handoff_cli.py`](tools/handoff_cli.py).
 
-## What's real and what isn't
+## Testing
 
-The app, the API calls, the sign-in and the tests all work. The sales, support and billing systems are small versions I run locally. The first two copy how the Salesforce and ServiceNow APIs work, but I haven't connected real accounts yet. The company, its people, the sample history and the dollar figures are made up.
+There are 44 tests for the file reading and 35 that run inside Odoo. They cover the customer page, the access rights, undo, and what happens when something fails halfway.
 
-I used an AI assistant while building this.
+I also made a generator for messy files that knows the right answers. Over 200 made-up customers (about 192,000 rows), Handoff asked about every problem I had planted, and every value matched after the answers went in. That's a good check on the logic, but I wrote both sides of it, so real files will have problems I didn't think of. On column names it hadn't seen before, it matched 75 of 78 and left the other 3 for a person.
 
-## Want to dig deeper?
+A customer with 10,599 rows took about 7 seconds to rehearse on a two-core machine.
 
-- [Discovery notes](docs/01-discovery.md) and [requirements](docs/02-requirements.md)
-- [Business case](docs/12-business-value.md) and [pitch deck](docs/pitch-deck.pptx)
-- [API reference](docs/05-api-reference.md) and [testing](docs/08-testing-and-uat.md)
-- [User guide](docs/10-user-and-training-guide.md) and [customer success plan](docs/15-customer-success-plan.md)
+## Limits
 
-Next, I want to connect it to a real Salesforce developer account.
+- It handles three lists: customers, equipment and service contracts.
+- It uses one currency.
+- Anyone who has the customer's link can answer and approve, so the link has to be kept private. A real rollout should add a sign-in.
+- It hasn't been used with a real company.
+
+Odoo already has an import tool, and it's fine for one clean file. Handoff is for several files that depend on each other and need the customer's input.
+
+## More
+
+- [How it's designed, and why](docs/design.md)
+- [Plan for moving a customer](docs/move-plan.md)
+- [Demo script](docs/demo.md)
+
+I used an AI assistant while building this. Licensed under [LGPL-3](LICENSE), like Odoo Community.

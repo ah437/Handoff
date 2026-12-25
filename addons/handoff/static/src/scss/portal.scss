@@ -1,0 +1,15 @@
+.o_handoff {
+    max-width: 860px; margin: 0 auto; padding: 24px 0 64px; color: #1f2430;
+    h1 { font-size: 1.9rem; letter-spacing: -.02em; } h2 { font-size: 1.15rem; margin-bottom: 14px; } .lead { font-size: 1.1rem; max-width: 62ch; margin-bottom: 28px; }
+    .o_handoff_q { position: relative; border: 1px solid #dcdfe6; border-radius: 10px; padding: 20px 22px; margin-bottom: 14px; background: #fff;
+        legend { float: left; width: 100%; font-size: 1.05rem; font-weight: 600; line-height: 1.4; padding-right: 80px; margin-bottom: 8px; } legend + * { clear: both; } }
+    .o_handoff_rows { position: absolute; top: 22px; right: 22px; font-size: .8rem; color: #5d6472; }
+    .o_handoff_eg { color: #5d6472; font-size: .92rem; margin-bottom: 12px; }
+    .o_handoff_opt { display: flex; gap: 10px; align-items: baseline; padding: 9px 12px; border: 1px solid #e6e8ee; border-radius: 8px; margin-bottom: 6px; cursor: pointer;
+        &:hover { background: #f6f4f8; } &:has(input:checked) { border-color: #714b67; background: #f6f0f4; font-weight: 600; } input { accent-color: #714b67; } }
+    .o_handoff_typed { display: block; margin-top: 10px; font-size: .92rem; input { max-width: 280px; margin-top: 4px; } }
+    .o_handoff_bar { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; margin-top: 18px; label { font-size: .92rem; } .form-control, .form-select { min-width: 220px; margin-top: 4px; } }
+    .o_handoff_card { border: 1px solid #dcdfe6; border-radius: 10px; padding: 22px; margin-top: 24px; background: #fff; details { margin-top: 14px; } summary { font-weight: 600; } }
+}
+.o_handoff_table { td, th { padding: 8px 10px; vertical-align: middle; } }
+.o_handoff_mark { white-space: nowrap; font-size: .85rem; font-weight: 600; &.ok { color: #1d6b45; } &.bad { color: #a12a22; } }

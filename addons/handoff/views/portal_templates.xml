@@ -1,0 +1,76 @@
+<odoo>
+    <template id="summary_table">
+        <table class="table table-sm o_handoff_table mb-0">
+            <thead><tr><th/><th class="text-end">Rows</th><th class="text-end">Will load</th><th class="text-end">Merged</th><th class="text-end">Left out</th><th class="text-end">Waiting</th></tr></thead>
+            <tbody>
+                <tr t-foreach="s['table']" t-as="row"><td t-out="row['name']"/><td class="text-end" t-out="row['rows']"/><td class="text-end" t-out="row['load']"/><td class="text-end" t-out="row['merged']"/><td class="text-end" t-out="row['left_out']"/><td t-attf-class="text-end #{'fw-bold' if row['waiting'] else ''}" t-out="row['waiting']"/></tr>
+            </tbody>
+        </table>
+        <ul t-if="s['reasons']" class="small text-muted mt-2 mb-0"><li t-foreach="s['reasons']" t-as="r"><t t-out="r['rows']"/> from <t t-out="r['list'].lower()"/>: <t t-out="r['why']"/></li></ul>
+    </template>
+
+    <template id="checks_table">
+        <table class="table table-sm o_handoff_table mb-0">
+            <thead><tr><th>Check</th><th>From your files</th><th>In the new system</th><th/></tr></thead>
+            <tbody><tr t-foreach="run.check_ids" t-as="c"><td class="fw-bold" t-out="c.name"/><td t-out="c.expected"/><td t-out="c.actual"/><td><span t-attf-class="o_handoff_mark #{'ok' if c.passed else 'bad'}" t-out="'Matches' if c.passed else 'Look at this'"/></td></tr></tbody>
+        </table>
+    </template>
+
+    <template id="portal_page">
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="True"/>
+            <t t-set="title">Your move</t>
+            <t t-set="hidden"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="access_token" t-att-value="token"/></t>
+            <t t-set="base" t-value="'/my/handoff/%s' % project.id"/>
+            <t t-set="open" t-value="project.question_ids.filtered(lambda q: not q.answered)"/>
+            <t t-set="done" t-value="project.question_ids.filtered('answered')"/>
+            <t t-set="run" t-value="project.live_run_id or project.last_rehearsal_id"/>
+            <div class="o_handoff">
+                <h1 t-out="project.name"/>
+                <p class="lead" t-if="project.stage in ('files',)">We're still getting your files ready. Check back soon.</p>
+                <p class="lead" t-if="project.stage == 'questions'">We've read your files. <b><t t-out="len(open)"/> question<t t-if="len(open) != 1">s</t></b> only you can answer, then we'll do a full practice run.</p>
+                <p class="lead" t-if="project.stage == 'rehearse'">Thank you, that's everything we needed to ask. Next, we'll do a full practice run and show you the result here.</p>
+                <p class="lead" t-if="project.stage == 'approve'">We moved everything into your new system as a practice run, checked it, and took it back out. Here's how it compares with your files.</p>
+                <p class="lead" t-if="project.stage == 'ready'">You're all set for <t t-out="project.go_live_date" t-options="{'widget': 'date', 'format': 'MMMM d'}"/>. We'll move exactly what you approved.</p>
+                <p class="lead" t-if="project.stage == 'live'">Your data is in the new system. Have a look around, then tell us it's right.</p>
+                <p class="lead" t-if="project.stage == 'accepted'">All done. <t t-out="project.accepted_by"/> accepted the move on <t t-out="project.accepted_on" t-options="{'widget': 'date', 'format': 'MMMM d, y'}"/>.</p>
+                <div t-if="error" class="alert alert-danger" role="alert" t-out="error"/>
+                <div t-if="saved" class="alert alert-success" role="status" t-out="saved"/>
+
+                <form t-if="open" t-attf-action="#{base}/answer" method="post">
+                    <t t-out="hidden"/>
+                    <fieldset t-foreach="open" t-as="q" class="o_handoff_q">
+                        <legend t-out="q.name"/>
+                        <p t-if="q.examples" class="o_handoff_eg"><t t-if="q.kind == 'duplicate'"><span t-foreach="q.examples" t-as="e" class="d-block" t-out="e"/></t><t t-else="">For example: <t t-out="'; '.join(q.examples)"/></t></p>
+                        <label t-foreach="q.options or []" t-as="o" class="o_handoff_opt"><input type="radio" t-attf-name="q_#{q.id}" t-att-value="o[0]"/><span t-out="o[1]"/></label>
+                        <label t-if="q.free" class="o_handoff_typed"><span t-out="{'money': 'Or type the amount', 'date': 'Or type the date, like 2026-03-31', 'text': 'Type the name', 'customer': 'Or type a customer number'}[q.free]"/><input type="text" class="form-control" t-attf-name="typed_#{q.id}" maxlength="200"/></label>
+                        <span class="o_handoff_rows"><t t-out="q.rows"/> row<t t-if="q.rows != 1">s</t></span>
+                    </fieldset>
+                    <div class="o_handoff_bar"><label>Your name<input type="text" name="who" class="form-control" maxlength="80" t-att-value="project.partner_id.name or ''"/></label><button class="btn btn-primary">Save my answers</button><span class="text-muted">You can answer some now and come back for the rest.</span></div>
+                </form>
+
+                <section t-if="run and project.stage in ('approve', 'ready', 'live', 'accepted')" class="o_handoff_card">
+                    <h2>Does it match your files?</h2>
+                    <div class="table-responsive"><t t-call="handoff.checks_table"/></div>
+                    <form t-if="project.stage in ('approve', 'live')" t-attf-action="#{base}/#{'approve' if project.stage == 'approve' else 'accept'}" method="post" class="o_handoff_bar">
+                        <t t-out="hidden"/><label>Type your full name to sign<input type="text" name="who" class="form-control" required="1" minlength="3" maxlength="80"/></label>
+                        <button class="btn btn-primary" t-out="'Approve this move' if project.stage == 'approve' else 'Accept'"/><a class="btn btn-link" t-attf-href="#{base}/report?access_token=#{token}">Download the report</a>
+                    </form>
+                    <p t-if="project.approved_by and project.stage != 'approve'" class="mt-3 mb-0">Approved by <b t-out="project.approved_by"/>. <a t-if="project.stage != 'live'" t-attf-href="#{base}/report?access_token=#{token}">Download the report</a></p>
+                </section>
+
+                <section t-if="project.summary" class="o_handoff_card">
+                    <h2>What happens to each row</h2>
+                    <div class="table-responsive"><t t-call="handoff.summary_table"><t t-set="s" t-value="project.summary"/></t></div>
+                    <details t-if="project.fix_ids"><summary>What we tidied for you</summary><ul><li t-foreach="project.fix_ids" t-as="f"><t t-out="f.name"/> (<t t-out="f.count"/>). <span class="text-muted" t-out="f.example"/></li></ul></details>
+                    <details t-if="done"><summary>Your answers so far</summary><ul><li t-foreach="done" t-as="q"><t t-out="q.name"/> <b t-out="q.answer_text"/> <span class="text-muted">(<t t-out="q.answered_by"/>)</span></li></ul><p t-if="not project.live_run_id" class="text-muted">Need to change one? Ask your consultant.</p></details>
+                    <details t-if="not project.live_run_id"><summary>Send a newer file</summary>
+                        <form t-attf-action="#{base}/file" method="post" enctype="multipart/form-data" class="o_handoff_bar"><t t-out="hidden"/>
+                            <label>Replaces<select name="entity" class="form-select"><option t-foreach="project.file_ids" t-as="f" t-att-value="f.entity" t-out="f.name"/></select></label>
+                            <label>File<input type="file" name="upload" class="form-control" accept=".csv,.xlsx" required="1"/></label><button class="btn btn-secondary">Send</button></form>
+                    </details>
+                </section>
+            </div>
+        </t>
+    </template>
+</odoo>

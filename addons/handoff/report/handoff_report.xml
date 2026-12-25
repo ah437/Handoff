@@ -1,0 +1,22 @@
+<odoo>
+    <record id="action_report" model="ir.actions.report">
+        <field name="name">Handoff Report</field><field name="model">handoff.project</field><field name="report_type">qweb-pdf</field><field name="report_name">handoff.report_project</field>
+        <field name="print_report_name">'Handoff - %s' % object.name</field><field name="binding_model_id" ref="model_handoff_project"/>
+    </record>
+    <template id="report_project">
+        <t t-call="web.html_container"><t t-foreach="docs" t-as="project"><t t-call="web.external_layout"><div class="page">
+            <t t-set="run" t-value="project.live_run_id or project.last_rehearsal_id"/>
+            <h2 t-out="project.name"/>
+            <p t-if="not run">What we found in your files, and what a move would take.</p>
+            <p t-elif="project.live_run_id">Moved on <span t-field="project.live_run_id.create_date" t-options="{'widget': 'date'}"/>.</p>
+            <p t-else="">Result of the practice run on <span t-field="run.create_date" t-options="{'widget': 'date'}"/>. Nothing has been moved yet.</p>
+            <t t-if="run"><h4>Does it match the files?</h4><t t-call="handoff.checks_table"/></t>
+            <t t-if="project.summary"><h4 class="mt-4">What happens to each row</h4><t t-call="handoff.summary_table"><t t-set="s" t-value="project.summary"/></t></t>
+            <t t-if="project.fix_ids"><h4 class="mt-4">Tidied automatically</h4><table class="table table-sm"><tr t-foreach="project.fix_ids" t-as="f"><td t-out="f.name"/><td class="text-end" t-out="f.count"/><td class="text-muted" t-out="f.example"/></tr></table></t>
+            <t t-if="project.question_ids"><h4 class="mt-4">Questions and answers</h4><table class="table table-sm"><tr t-foreach="project.question_ids" t-as="q"><td t-out="q.name"/><td><b t-out="q.answer_text or 'Not answered yet'"/></td></tr></table></t>
+            <p t-if="not run and project.estimate" class="mt-4"><b>Rough effort.</b> <t t-out="project.estimate"/>. This is an early guess.</p>
+            <p class="mt-4" t-if="project.approved_by">Approved by <b t-out="project.approved_by"/> on <span t-field="project.approved_on" t-options="{'widget': 'date'}"/>.</p>
+            <p t-if="project.accepted_by">Accepted by <b t-out="project.accepted_by"/> on <span t-field="project.accepted_on" t-options="{'widget': 'date'}"/>.</p>
+        </div></t></t></t>
+    </template>
+</odoo>
