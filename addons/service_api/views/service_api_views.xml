@@ -1,0 +1,34 @@
+<odoo>
+    <template id="diagnosis">
+        <p t-if="not found and last_ok" class="mb-0">Nothing wrong in the last 24 hours.</p>
+        <p t-if="not found and not last_ok" class="mb-0">Nothing has called yet. Send a test request to check the setup.</p>
+        <div t-foreach="found" t-as="f" class="border rounded p-3 mb-2">
+            <h4 t-out="f['what']"/><p class="mb-1"><b>Likely cause:</b> <t t-out="f['why']"/></p><p class="mb-1"><b>Next step</b> (<t t-out="f['who']"/>): <t t-out="f['next']"/></p><span class="text-muted" t-out="f['evidence']"/>
+        </div>
+    </template>
+    <record id="connection_form" model="ir.ui.view"><field name="model">service.connection</field><field name="arch" type="xml">
+        <form>
+            <header><button name="action_new_key" type="object" string="Replace Key" groups="base.group_system" confirm="The old key keeps working for 24 hours. Continue?"/><field name="health" widget="statusbar"/></header>
+            <sheet>
+                <widget name="web_ribbon" title="Paused" bg_color="text-bg-warning" invisible="not paused"/>
+                <h1><field name="name" placeholder="Brightwater website"/></h1>
+                <group><group><field name="code"/><field name="key" password="True"/><field name="key_changed" invisible="not key_changed"/></group><group><field name="last_ok"/><field name="paused"/></group></group>
+                <notebook>
+                    <page string="What's Wrong" name="diagnosis"><field name="diagnosis" nolabel="1"/></page>
+                    <page string="Calls" name="calls"><field name="call_ids" readonly="1"><list limit="40" decoration-danger="status &gt;= 400"><field name="id" string="Call"/><field name="came_at"/><field name="method"/><field name="status"/><field name="code"/><field name="ms"/></list>
+                        <form><group><group><field name="came_at"/><field name="method"/><field name="path"/></group><group><field name="status"/><field name="code"/><field name="clock_off"/><field name="ms"/></group></group><group><field name="body"/><field name="answer"/></group></form></field></page>
+                </notebook>
+            </sheet>
+        </form></field></record>
+    <record id="connection_list" model="ir.ui.view"><field name="model">service.connection</field><field name="arch" type="xml"><list><field name="name"/><field name="code"/><field name="last_ok"/><field name="health" widget="badge" decoration-success="health == 'good'" decoration-danger="health == 'bad'"/></list></field></record>
+    <record id="request_list" model="ir.ui.view"><field name="model">service.request</field><field name="arch" type="xml"><list decoration-muted="state == 'cancelled'"><field name="name"/><field name="create_date" string="Received"/><field name="partner_id"/><field name="summary"/><field name="urgency" widget="badge" decoration-danger="urgency == 'urgent'"/><field name="contract_id"/><field name="note" optional="show"/><field name="state" widget="badge" decoration-success="state == 'booked'" decoration-warning="state == 'quote'"/></list></field></record>
+    <record id="request_form" model="ir.ui.view"><field name="model">service.request</field><field name="arch" type="xml">
+        <form create="0"><header><button name="action_cancel" type="object" string="Cancel Request" invisible="state == 'cancelled'"/><field name="state" widget="statusbar"/></header><sheet><h1><field name="name"/></h1>
+            <div class="alert alert-warning" role="status" invisible="not note"><field name="note"/></div>
+            <group><group><field name="partner_id"/><field name="phone"/><field name="equipment_id"/><field name="summary"/></group><group><field name="urgency"/><field name="contract_id"/><field name="visit_id"/><field name="connection_id"/><field name="external_id"/></group></group></sheet><chatter/></form></field></record>
+    <record id="request_search" model="ir.ui.view"><field name="model">service.request</field><field name="arch" type="xml"><search><field name="name"/><field name="partner_id"/><field name="summary"/><field name="external_id"/><filter name="quote" string="Needs a Quote" domain="[('state', '=', 'quote')]"/><filter name="urgent" string="Urgent" domain="[('urgency', '=', 'urgent')]"/></search></field></record>
+    <record id="request_action" model="ir.actions.act_window"><field name="name">Requests</field><field name="res_model">service.request</field><field name="view_mode">list,form</field></record>
+    <record id="connection_action" model="ir.actions.act_window"><field name="name">Connected Systems</field><field name="res_model">service.connection</field><field name="view_mode">list,form</field></record>
+    <menuitem id="menu_requests" name="Requests" parent="service_contracts.menu_root" action="request_action" sequence="1"/>
+    <menuitem id="menu_connections" name="Connected Systems" parent="service_contracts.menu_root" action="connection_action" sequence="90"/>
+</odoo>

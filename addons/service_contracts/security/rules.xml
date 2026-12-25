@@ -1,0 +1,8 @@
+<odoo>
+    <!-- Odoo shows staff only the equipment assigned to them. Equipment at a customer's site is everyone's business here. -->
+    <record id="customer_equipment" model="ir.rule">
+        <field name="name">Staff can see and correct equipment at customer sites</field><field name="model_id" ref="maintenance.model_maintenance_equipment"/>
+        <field name="domain_force">[('customer_id', '!=', False)]</field><field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        <field name="perm_create" eval="False"/><field name="perm_unlink" eval="False"/>
+    </record>
+</odoo>

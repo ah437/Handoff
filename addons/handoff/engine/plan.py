@@ -52,6 +52,8 @@ class Plan:
     fixes: dict         # {name: {"count": n, "example": "before -> after"}}
     fates: dict         # {entity: {row number: "load" | "merged: …" | "left out: …" | "waiting: …"}}
     money: dict         # contract values: file, loading, merged, left_out, waiting
+    seen: dict = dc_field(default_factory=dict)     # {entity: [Record]}, including the ones still waiting on an answer
+    lapsed: set = dc_field(default_factory=set)     # contracts the file calls active although they have ended
 
     @property
     def open_questions(self):
@@ -81,6 +83,7 @@ class _Builder:
     def __init__(self, tables, mapping, answers, today):
         self.tables, self.answers, self.today = tables, answers, today
         self.columns = {e: {f: h for h, f in mapping.get(e, {}).items() if f} for e in tables}
+        self.seen, self.lapsed = {}, set()
         self.questions, self.fates = {}, {e: {} for e in tables}
         self.fixes = defaultdict(lambda: {"count": 0, "example": ""})
 
@@ -262,10 +265,13 @@ class _Builder:
                 if keep is drop:
                     continue
                 # Keep the number of the fuller record; on a tie, the one that comes first.
-                if sum(map(bool, drop.data.values())) > sum(map(bool, keep.data.values())):
+                if filled(drop) > filled(keep):
                     keep, drop = drop, keep
                 for k, v in drop.data.items():
-                    keep.data[k] = keep.data[k] or v
+                    if k != "former":
+                        keep.data[k] = keep.data[k] or v
+                # Other systems may still use the number that disappears, so it is kept as a former number.
+                keep.data["former"] = ", ".join(filter(None, [keep.data.get("former"), drop.key, drop.data.get("former")]))
                 keep.rows += drop.rows
                 self.fate("customer", drop.rows, f"merged: into {keep.key}")
                 for ref, r in self.alias.items():
@@ -274,6 +280,7 @@ class _Builder:
                 gone.add(id(drop))
         self.unsure = {k.upper() for key, q in self.questions.items() if q.kind == "duplicate" and q.answer is None for k in key.split(":")[1:]}
         out = [r for r in ready if id(r) not in gone]
+        self.seen["customer"] = list(out)
         for r in out:
             self.fate("customer", [r.rows[0]], "waiting: may be a duplicate" if r.key.upper() in self.unsure else "load")
         return out
@@ -340,6 +347,7 @@ class _Builder:
             hold = waiting or ("a customer that may be a duplicate" if owner.key.upper() in self.unsure else None)
             self.fate("equipment", [n], f"waiting: {hold}" if hold else "load")
             out.append(r)
+        self.seen["equipment"] = list(out)
         return out
 
     def contracts(self, owned):
@@ -375,11 +383,13 @@ class _Builder:
             d["status"] = d["status"] or "active"
             if d["status"] == "active" and d["end"] and d["end"] < self.today:
                 d["status"] = "ended"
+                self.lapsed.add(d["ref"])
             r = Record("contract", d["ref"], [n], d)
             out.append(r)
             if d["status"] != "active":
                 ended.append(r)
             self.fate("contract", [n], "waiting: a customer that may be a duplicate" if owner.key.upper() in self.unsure else "load")
+        self.seen["contract"] = list(out)
         if ended:
             a = self.ask("scope:ended", "scope", f"{count(len(ended), 'contract')} {'has' if len(ended) == 1 else 'have'} already ended or been cancelled. Bring them into the new system?",
                          [("all", "Yes, keep the history"), ("active", "No, only active contracts")], len(ended), [f"{r.key}, {r.data['status']}" for r in ended])
@@ -401,7 +411,7 @@ class _Builder:
             records["contract"] = self.contracts(self.settle_owners("contract", owned["contract"]))
         for entity in records:
             records[entity] = [r for r in records[entity] if self.fates[entity].get(r.rows[0]) == "load"]
-        return Plan(records, sorted(self.questions.values(), key=lambda q: (-q.rows, q.key)), dict(self.fixes), self.fates, self.totals())
+        return Plan(records, sorted(self.questions.values(), key=lambda q: (-q.rows, q.key)), dict(self.fixes), self.fates, self.totals(), self.seen, self.lapsed)
 
     def totals(self):
         """Every dollar in the contract file, by where its row ended up. Read from the raw file, not from the clean records."""
@@ -414,6 +424,10 @@ class _Builder:
                 out["file"] += v
                 out[self.fates["contract"].get(number, "waiting").split(":")[0]] += v
         return dict(out)
+
+
+def filled(record):
+    return sum(bool(v) for k, v in record.data.items() if k != "former")
 
 
 def set_order(items):

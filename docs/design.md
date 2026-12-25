@@ -26,7 +26,7 @@ I first thought about checking the records without loading them. That misses the
 
 If the batch fails, it retries one record at a time. That's slower, but it lists every bad record instead of only the first.
 
-**The cost:** a rehearsal holds a transaction open while it runs. Other apps installed in Odoo could also do things a rollback can't take back, like sending an email. The two apps here don't.
+**The cost:** a rehearsal holds a transaction open while it runs. Other apps installed in Odoo could also do things a rollback can't take back, like sending an email. The apps here don't.
 
 ## Approval is tied to the exact data
 
@@ -49,6 +49,26 @@ Records that disappear from the file are reported, never deleted. Records someon
 ## Undo has limits
 
 Undo removes what was moved. It refuses if a moved value has been edited, a visit has been done, something new depends on a record, or the customer has accepted. After that, fixing forward is safer. Equipment categories it created are kept, because other records may use them.
+
+## The proof of concept runs inside the rehearsal
+
+The customer's seven tests need their data to be loaded, and a rehearsal already does that. So the tests run just before the rewind. One of them books a real service request, checks where it went, and then it's gone with everything else.
+
+**The cost:** the website test skips the network and the signature. Those have their own tests, plus the Postman collection.
+
+## The API is one call, not a sync
+
+The website sends a request and gets the answer right away. I didn't add a queue, because a person is waiting on the other side and needs to know if it worked.
+
+- **Retries:** the database only allows one request per ID. When I sent eight copies at the same moment, one was booked and the other seven got the same answer back.
+- **Refused calls are logged too.** Those are the ones people ask about. Every call is kept for 30 days and then deleted, because it can hold names and phone numbers.
+- **What's Wrong** reads that log and looks for patterns. For example, if only messages with accents fail, the key must be right and the encoding is wrong.
+
+**The cost:** if Odoo is down, the website has to tell the visitor to call instead. For a small company with a phone, I think that's the right trade.
+
+## The browser demo uses the same engine
+
+The engine has no Odoo in it, so it can run in a browser through Pyodide (Python compiled to WebAssembly). It's the same code, not a copy, so the demo and the product can't disagree. The visitor's files never leave their computer.
 
 ## Who can do what
 

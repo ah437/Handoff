@@ -37,3 +37,23 @@ class TestContracts(TransactionCase):
     def test_dates_must_be_in_order(self):
         with self.assertRaises(IntegrityError), self.env.cr.savepoint():
             self.contract(date_end="2025-01-01")
+
+    def test_office_staff_can_see_customer_equipment(self):
+        staff = self.env["res.users"].create({"name": "Marcus", "login": "marcus", "group_ids": [(6, 0, [self.env.ref("base.group_user").id])]})
+        partner = self.env["res.partner"].create({"name": "Maple Foods", "is_company": True})
+        mine, internal = self.env["maintenance.equipment"].create([{"name": "Chiller", "serial_no": "1", "customer_id": partner.id}, {"name": "Office printer", "serial_no": "2"}])
+        self.assertEqual(partner.with_user(staff).service_equipment_ids.mapped("name"), ["Chiller"])
+        mine.with_user(staff).serial_no = "3"
+        self.assertNotIn(internal, self.env["maintenance.equipment"].with_user(staff).search([]))
+
+    def test_renewing_and_ending(self):
+        today = datetime.date.today()
+        contract = self.contract(date_end=today - datetime.timedelta(days=3))
+        contract.action_renew()
+        self.assertIn((contract.date_end - today).days, (362, 363))      # 363 across a leap day
+        self.assertTrue(contract.next_visit)
+        contract.action_end()
+        self.assertEqual((contract.state, contract.next_visit), ("ended", False))
+        old = self.contract(name="K-2", date_end="2026-01-02")
+        old.action_renew()
+        self.assertGreater(old.date_end, today)

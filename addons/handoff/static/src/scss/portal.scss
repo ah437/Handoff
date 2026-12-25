@@ -13,3 +13,7 @@
 }
 .o_handoff_table { td, th { padding: 8px 10px; vertical-align: middle; } }
 .o_handoff_mark { white-space: nowrap; font-size: .85rem; font-weight: 600; &.ok { color: #1d6b45; } &.bad { color: #a12a22; } }
+.o_handoff_tabs { display: flex; gap: 22px; border-bottom: 1px solid #dcdfe6; margin-bottom: 28px; overflow-x: auto;
+    a { padding: 10px 0; color: #5d6472; white-space: nowrap; text-decoration: none; border-bottom: 3px solid transparent; } a[aria-current] { color: #1f2430; font-weight: 600; border-color: #714b67; } }
+.o_handoff_doc { h2 { font-size: 1.35rem !important; margin: 40px 0 10px !important; } h3 { font-size: 1rem; margin-top: 24px; } }
+.o_handoff_fact { padding: 14px 0; border-bottom: 1px solid #e6e8ee; .o_handoff_big { font-size: 1.12rem; margin-bottom: 2px; } }

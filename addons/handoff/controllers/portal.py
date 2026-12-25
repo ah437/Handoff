@@ -19,7 +19,7 @@ class HandoffPortal(CustomerPortal):
             raise request.not_found() from None
 
     def _page(self, project, **extra):
-        return request.render("handoff.portal_page", {"project": project, "page_name": "handoff", "token": project.access_token, "error": None, "saved": None, "today": None, **extra})
+        return request.render("handoff.portal_page", {"project": project, "page_name": "handoff", "token": project.access_token, "here": "move", "error": None, "saved": None, "today": None, **extra})
 
     def _try(self, project, action, saved):
         """Run something the customer asked for. If it isn't allowed, undo it and say why in plain words."""
@@ -33,6 +33,27 @@ class HandoffPortal(CustomerPortal):
     @http.route("/my/handoff/<int:project_id>", type="http", auth="public", website=True)
     def show(self, project_id, access_token=None, **kw):
         return self._page(self._project(project_id, access_token))
+
+    @http.route("/my/handoff/<int:project_id>/proposal", type="http", auth="public", website=True)
+    def proposal(self, project_id, access_token=None, **kw):
+        project = self._project(project_id, access_token)
+        if not project.share_proposal:
+            raise request.not_found()
+        return request.render("handoff.proposal_page", {"project": project, "page_name": "handoff", "token": project.access_token, "here": "proposal"})
+
+    @http.route("/my/handoff/<int:project_id>/proposal.pdf", type="http", auth="public", website=True)
+    def proposal_pdf(self, project_id, access_token=None, **kw):
+        project = self._project(project_id, access_token)
+        if not project.share_proposal:
+            raise request.not_found()
+        return self._show_report(model=project, report_type="pdf", report_ref="handoff.action_proposal", download=True)
+
+    @http.route("/my/handoff/<int:project_id>/results", type="http", auth="public", website=True)
+    def results(self, project_id, access_token=None, **kw):
+        project = self._project(project_id, access_token)
+        if not project.live_run_id or not project.measure_ids:
+            raise request.not_found()
+        return request.render("handoff.results_page", {"project": project, "page_name": "handoff", "token": project.access_token, "here": "results"})
 
     @http.route("/my/handoff/<int:project_id>/answer", type="http", auth="public", methods=["POST"], website=True)
     def answer(self, project_id, access_token=None, who="", **form):

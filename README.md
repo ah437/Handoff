@@ -1,47 +1,45 @@
 # Handoff
 
-[![Tests](https://github.com/ah437/Handoff/actions/workflows/tests.yml/badge.svg)](https://github.com/ah437/Handoff/actions/workflows/tests.yml)
+**Handoff helps a software company win a new customer, move them off their old spreadsheets, and keep things running afterwards.**
 
-An Odoo app that moves a new customer's spreadsheets into their new system, and shows that nothing got lost along the way.
-
-![The customer answers questions, the move is rehearsed, and the customer approves it](docs/images/handoff.gif)
+![Rows leave three messy spreadsheets. Handoff asks about an unclear date, checks all 977 rows, and then a request from the customer's website becomes a booked visit.](docs/images/handoff.gif)
 
 ## The problem
 
-When a company buys new software, someone has to move their old data into it. It usually arrives as a few spreadsheets that don't agree with each other. The same customer is in there twice, a contract has no price, and nobody can tell if 06/01/2019 means January or June.
+When a business buys new software, its old data has to come along. That usually means a few spreadsheets that don't agree. The same customer is in there twice, a contract has no price, and nobody knows if 06/01/2019 means January or June.
 
-It's easy to guess, load it and find the mistakes months later. I wanted to build something that asks instead of guessing, and that lets the customer see the result before it's final.
+Most of the time someone guesses, and the mistakes show up months later. That's how companies end up not trusting their new system.
 
-The example customer is Brightwater Mechanical, a made-up company that services heating and cooling equipment. It has 180 customers, 650 pieces of equipment and 141 service contracts, spread over three messy files.
+Handoff doesn't guess. It asks the customer, does a full practice run, and only goes live after they've seen the result and said yes.
 
-## How it works
+## Who it's for
 
-1. **Read the files.** Handoff works out which list is which and where each column goes. It fixes the safe things by itself, like phone formats and amounts written as `27 500,00 $`.
-2. **Ask the customer.** Anything that needs a decision becomes a plain question on a private page. The customer doesn't need an account.
-3. **Rehearse.** It does the whole move for real inside the database, checks the result, then rewinds so nothing is left behind.
-4. **Get approval.** The customer sees how the rehearsal compares with their files and signs off. If any file or answer changes the result after that, the approval no longer counts.
-5. **Go live.** The same load runs again and is kept this time. Either everything goes in or nothing does.
-6. **Follow up.** It can load newer files without overwriting edits people have made in Odoo. It can also undo the move, but not once someone has started working with the data.
+The people at a software company who work with customers: the engineer who gives the demo, the consultant who sets things up, and the person who gets the call when something breaks. Their customer uses it too, through a private web page.
 
-![The check a customer sees before they approve](docs/images/rehearsal.png)
+## What happens when you use it
 
-Every row in the files ends up loaded, merged, left out with a reason, or waiting for an answer. The totals have to add up before a move can go live.
+I built it around one example. **Brightwater Mechanical** services heating and cooling equipment and runs on three spreadsheets. The company is made up, and so are its files.
 
-## Built with
+| | What happens | What Brightwater gets |
+|---|---|---|
+| **1. Look** | They send their spreadsheets, and Handoff reads them. | A page showing 17 contracts that ended without anyone noticing, worth $91,592 a year. |
+| **2. Ask** | Anything unclear becomes a simple question. | 13 questions they can answer on a web page, without an account. |
+| **3. Prove** | Everything is moved for real, tested against what they asked for, then taken back out. | Proof with their own data, before they pay for anything. |
+| **4. Move** | They approve, and the same move runs again and stays. | One system in place of three spreadsheets. It's all or nothing. |
+| **5. Connect** | Their website sends service requests straight in. | A booked visit, with nobody retyping an email. |
+| **6. Support** | Handoff watches the connection and explains what went wrong. | A clear answer when something stops working. |
 
-- **Odoo 19** and **Python** for the app, screens, access rights and customer page
-- **PostgreSQL** for the data, with savepoints for the rehearsal
-- **Odoo's JSON-2 API** for a small command line tool
-- **Docker** and **GitHub Actions** to run it and test it
+![Seven things the customer asked for, each marked Proven with the evidence next to it](docs/images/proven.png)
 
-The part that reads and checks files is plain Python and doesn't know about Odoo, so it can be tested in seconds.
+The last two rows in that picture are things the customer wanted and Handoff can't do. They stay on the list, so nobody finds out after buying.
 
-```
-addons/handoff/engine/      reads files, matches columns, finds problems
-addons/handoff/             the Odoo app: questions, rehearsal, go-live, undo, customer page
-addons/service_contracts/   a small app for contracts and visits, which the data moves into
-tools/                      command line tool, sample files, accuracy check
-```
+## When something breaks
+
+Say Brightwater calls and tells you some website requests never arrive. Handoff compares the calls that failed with the ones that worked, then says what's different.
+
+![Handoff explains that only messages with accented letters are failing, so the key is right and the encoding is wrong](docs/images/diagnosis.png)
+
+There are [five support cases](support/README.md) like this one. You can recreate each problem, try to solve it, then read how I did and what I'd write back.
 
 ## Try it
 
@@ -53,31 +51,36 @@ cd Handoff
 ./start.sh
 ```
 
-Open http://localhost:8069, sign in with `admin` / `admin`, and open Handoff. Brightwater is already there with 13 questions waiting. **Customer's Page** shows what the customer sees.
+Open http://localhost:8069 and sign in with `admin` / `admin`. Brightwater is waiting in the Handoff app. For Brightwater's website, run `./start.sh live` instead, then `python examples/website/site.py`.
 
-To use the command line tool, make an API key in your Odoo profile first. The commands are at the top of [`tools/handoff_cli.py`](tools/handoff_cli.py).
+## The whole deal, start to finish
 
-## Testing
+I also wrote what you'd need to actually sell this and set it up:
 
-There are 44 tests for the file reading and 35 that run inside Odoo. They cover the customer page, the access rights, undo, and what happens when something fails halfway.
+1. [Discovery](deal/1-discovery.md): what I asked on the first call, and why
+2. [Requirements and solution](deal/2-solution.md): what they need, the options, and what I'd recommend
+3. [Proof of concept](deal/3-proof-of-concept.md): the results, and whether it's worth the money
+4. [Rollout](deal/4-rollout.md): the plan, the tests they run themselves, and training
+5. [First month](deal/5-first-month.md): what improved and what didn't
+6. [Slides](deal/brightwater-deck.pptx) and a [demo script](docs/demo.md) for the meeting
 
-I also made a generator for messy files that knows the right answers. Over 200 made-up customers (about 192,000 rows), Handoff asked about every problem I had planted, and every value matched after the answers went in. That's a good check on the logic, but I wrote both sides of it, so real files will have problems I didn't think of. On column names it hadn't seen before, it matched 75 of 78 and left the other 3 for a person.
+## How it's built
 
-A customer with 10,599 rows took about 7 seconds to rehearse on a two-core machine.
+- **Odoo 19**, a real business system, holds the customers, contracts and visits. Handoff is three apps inside it, written in **Python**.
+- **PostgreSQL** makes the practice run possible. Everything is loaded for real, checked, and rolled back.
+- **A REST API** takes requests from the customer's website. Each one is signed, and sending the same one twice only books one visit. There's a [guide](docs/api.md) and a **Postman** collection.
+- **Docker** and **GitHub Actions** run and test it.
 
-## Limits
+The part that reads spreadsheets is plain Python, so it also runs in a web page with nothing to install. To see it: `python tools/build_site.py _site && python -m http.server -d _site 8000`.
 
-- It handles three lists: customers, equipment and service contracts.
-- It uses one currency.
-- Anyone who has the customer's link can answer and approve, so the link has to be kept private. A real rollout should add a sign-in.
-- It hasn't been used with a real company.
+If you want the reasoning behind these choices, read [how it's designed](docs/design.md).
 
-Odoo already has an import tool, and it's fine for one clean file. Handoff is for several files that depend on each other and need the customer's input.
+## Does it work?
 
-## More
+- 104 automated tests, plus 20 checks on the API in Postman. They run on every change.
+- On 200 made-up customers (about 192,000 rows), it asked about every problem I had planted, and every value came out right.
+- A customer with 10,599 rows takes about 10 seconds to test.
 
-- [How it's designed, and why](docs/design.md)
-- [Plan for moving a customer](docs/move-plan.md)
-- [Demo script](docs/demo.md)
+I wrote both the messy files and the checker, so real files will have problems I didn't think of. No real company has used it. The first-month results are simulated and say so on the page. Before real use, the customer's page would need a proper sign-in, because right now a private link is enough.
 
-I used an AI assistant while building this. Licensed under [LGPL-3](LICENSE), like Odoo Community.
+I used an AI assistant while building this. Licensed under [LGPL-3](LICENSE), the same as Odoo.

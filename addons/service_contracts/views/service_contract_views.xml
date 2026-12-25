@@ -13,14 +13,14 @@
         <field name="model">service.contract</field>
         <field name="arch" type="xml">
             <form>
-                <header><button name="plan_next_visit" type="object" string="Plan Next Visit" invisible="state != 'active' or next_visit"/><field name="state" widget="statusbar"/></header>
+                <header><button name="plan_next_visit" type="object" string="Plan Next Visit" invisible="state != 'active' or next_visit"/><button name="action_renew" type="object" string="Renew for a Year" invisible="not date_end"/><button name="action_end" type="object" string="End Contract" invisible="state != 'active'"/><field name="state" widget="statusbar"/></header>
                 <sheet>
                     <h1><field name="name" placeholder="Contract number"/></h1>
                     <group>
                         <group><field name="partner_id"/><field name="plan"/><field name="value"/><field name="currency_id" invisible="1"/></group>
                         <group><field name="date_start"/><field name="date_end"/><field name="visits_per_year"/><field name="next_visit"/></group>
                     </group>
-                    <notebook><page string="Visits" name="visits"><field name="visit_ids"><list editable="bottom"><field name="date"/><field name="technician_id"/><field name="notes"/><field name="state" readonly="1"/><button name="action_done" type="object" string="Mark Done" invisible="state == 'done'"/></list></field></page></notebook>
+                    <notebook><page string="Visits" name="visits"><field name="visit_ids"><list editable="bottom"><field name="date"/><field name="kind"/><field name="technician_id"/><field name="notes"/><field name="state" readonly="1"/><button name="action_done" type="object" string="Mark Done" invisible="state == 'done'"/></list></field></page></notebook>
                 </sheet>
                 <chatter/>
             </form>
@@ -28,7 +28,7 @@
     </record>
     <record id="service_contract_search" model="ir.ui.view">
         <field name="model">service.contract</field>
-        <field name="arch" type="xml"><search><field name="name"/><field name="partner_id"/><filter name="active" string="Active" domain="[('state', '=', 'active')]"/><filter name="no_visit" string="No Visit Planned" domain="[('state', '=', 'active'), ('next_visit', '=', False)]"/></search></field>
+        <field name="arch" type="xml"><search><field name="name"/><field name="partner_id"/><filter name="active" string="Active" domain="[('state', '=', 'active')]"/><filter name="ending" string="Ends Within 90 Days" domain="[('state', '=', 'active'), ('date_end', '&lt;=', (context_today() + relativedelta(days=90)).strftime('%Y-%m-%d'))]"/><filter name="no_visit" string="No Visit Planned" domain="[('state', '=', 'active'), ('next_visit', '=', False)]"/></search></field>
     </record>
     <record id="equipment_form" model="ir.ui.view">
         <field name="model">maintenance.equipment</field>
@@ -46,16 +46,18 @@
         <field name="arch" type="xml">
             <notebook position="inside">
                 <page string="Service" name="service" invisible="not is_company">
+                    <group invisible="not former_refs"><field name="former_refs"/></group>
                     <field name="service_contract_ids" readonly="1"><list><field name="name"/><field name="plan"/><field name="value"/><field name="currency_id" column_invisible="1"/><field name="date_end"/><field name="next_visit"/><field name="state"/></list></field>
                     <field name="service_equipment_ids" readonly="1"><list><field name="name"/><field name="serial_no"/><field name="model"/><field name="install_date"/></list></field>
                 </page>
             </notebook>
         </field>
     </record>
+    <record id="partner_search" model="ir.ui.view"><field name="model">res.partner</field><field name="inherit_id" ref="base.view_res_partner_filter"/><field name="arch" type="xml"><field name="name" position="after"><field name="former_refs"/></field></field></record>
     <record id="service_contract_action" model="ir.actions.act_window"><field name="name">Contracts</field><field name="res_model">service.contract</field><field name="view_mode">list,form</field></record>
     <record id="service_visit_action" model="ir.actions.act_window"><field name="name">Visits</field><field name="res_model">service.visit</field><field name="view_mode">calendar,list</field></record>
     <record id="service_visit_calendar" model="ir.ui.view"><field name="model">service.visit</field><field name="arch" type="xml"><calendar date_start="date" mode="month" color="technician_id"><field name="partner_id"/><field name="state"/></calendar></field></record>
-    <record id="service_visit_list" model="ir.ui.view"><field name="model">service.visit</field><field name="arch" type="xml"><list><field name="date"/><field name="partner_id"/><field name="contract_id"/><field name="technician_id"/><field name="state"/></list></field></record>
+    <record id="service_visit_list" model="ir.ui.view"><field name="model">service.visit</field><field name="arch" type="xml"><list><field name="date"/><field name="partner_id"/><field name="contract_id"/><field name="kind"/><field name="technician_id"/><field name="state"/></list></field></record>
     <menuitem id="menu_root" name="Service Contracts" web_icon="service_contracts,static/description/icon.png" sequence="40"/>
     <menuitem id="menu_contracts" name="Contracts" parent="menu_root" action="service_contract_action"/>
     <menuitem id="menu_visits" name="Visits" parent="menu_root" action="service_visit_action"/>

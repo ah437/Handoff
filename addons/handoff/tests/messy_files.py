@@ -43,7 +43,7 @@ def make(seed=7, customers=180):
             plan, visits = r.choice(PLANS)
             start = datetime.date(r.choice([2024, 2025, 2026, 2026]), r.randint(1, 12), r.randint(1, 28))
             end = start.replace(year=start.year + r.choice([1, 2])) - datetime.timedelta(days=1)
-            contr.append(dict(ref=f"SC-{5000 + len(contr)}", name=plan, customer_ref=c["ref"], value=r.randint(8, 900) * 100 + r.choice([0, 0, 50.5]), start=start, end=end, visits=visits, status="active" if end >= TODAY else "ended"))
+            contr.append(dict(ref=f"SC-{5000 + len(contr)}", name=plan, customer_ref=c["ref"], value=r.randint(8, 900) * 10 + 400 + r.choice([0, 0, 50.5]), start=start, end=end, visits=visits, status="active" if end >= TODAY else "ended"))
     truth = json.loads(json.dumps(dict(customer=cust, equipment=equip, contract=contr), default=str))
     planted, C, E, K = [], [dict(c) for c in cust], [dict(e) for e in equip], [dict(k) for k in contr]
 
@@ -95,6 +95,11 @@ def make(seed=7, customers=180):
     odd = [x for x in K if x["status"] == "active"][:3]
     for x in odd:
         x["status"] = "On hold - see Marcus"
+    # Some contracts ran out and nobody changed the status. Not a question, but the customer will want to know.
+    quiet = random.Random(seed + 1)
+    for x in K:
+        if x["status"] == "ended" and x["end"] > TODAY - datetime.timedelta(days=300) and quiet.random() < .45:
+            x["status"] = "active"
     planted.append(("odd status", "status:on hold - see marcus", "active"))
     planted.append(("old contracts", "scope:ended", "all"))
 

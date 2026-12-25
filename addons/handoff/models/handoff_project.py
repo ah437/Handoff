@@ -5,7 +5,7 @@ from collections import Counter
 
 from psycopg2 import Error as DatabaseError
 
-from odoo import _, api, fields, models
+from odoo import SUPERUSER_ID, _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_compare
 
@@ -19,7 +19,7 @@ MODELS = {"customer": "res.partner", "contact": "res.partner", "equipment": "mai
 
 
 # Only Handoff's own code may set these. Read-only on a form doesn't stop someone calling the API.
-GUARDED = {"fingerprint", "summary", "approved_by", "approved_on", "approved_fingerprint", "live_run_id", "accepted_by", "accepted_on"}
+GUARDED = {"fingerprint", "summary", "approved_by", "approved_on", "approved_fingerprint", "live_run_id", "found", "accepted_by", "accepted_on"}
 
 
 class _Rewind(Exception):
@@ -121,6 +121,10 @@ class HandoffProject(models.Model):
         for p in self:
             p.summary_html = self.env["ir.qweb"]._render("handoff.summary_table", {"s": p.summary}) if p.summary else False
 
+    def _not_customer_staff(self):
+        """Whoever moved the data, Odoo itself, and visitors to public pages. Their changes don't show that anyone uses the system."""
+        return [self.live_run_id.create_uid.id, SUPERUSER_ID, self.env.ref("base.public_user").id]
+
     def _compute_usage(self):
         """After go-live: is anyone actually using what was moved?"""
         for p in self:
@@ -129,7 +133,7 @@ class HandoffProject(models.Model):
                 continue
             for entity, name in (("customer", "used_customers"), ("equipment", "used_equipment")):
                 ids = p.link_ids.filtered(lambda l, e=entity: l.entity == e).mapped("res_id")
-                touched = self.env[MODELS[entity]].search_count([("id", "in", ids), ("write_date", ">", p.live_run_id.create_date), ("write_uid", "!=", p.live_run_id.create_uid.id)])
+                touched = self.env[MODELS[entity]].search_count([("id", "in", ids), ("write_date", ">", p.live_run_id.create_date), ("write_uid", "not in", p._not_customer_staff())])
                 p[name] = _("%(n)s of %(all)s", n=touched, all=len(ids))
             contracts = self.env["service.contract"].browse(p.link_ids.filtered(lambda l: l.entity == "contract").mapped("res_id")).exists().filtered(lambda c: c.state == "active")
             p.visits_done = _("%(n)s of %(all)s active", n=len(contracts.filtered(lambda c: "done" in c.visit_ids.mapped("state"))), all=len(contracts))
@@ -167,7 +171,7 @@ class HandoffProject(models.Model):
                 old.current = False
             project.fix_ids.unlink()
             self.env["handoff.fix"].create([{"project_id": project.id, "name": k, **v} for k, v in plan.fixes.items()])
-            project.sudo().write({"fingerprint": plan.fingerprint(), "summary": project._summarise(plan)})
+            project.sudo().write({"fingerprint": plan.fingerprint(), "summary": project._summarise(plan), "found": engine.findings(plan, project.go_live_date)})
             project.invalidate_recordset(["question_ids"])
         return True
 
@@ -188,7 +192,7 @@ class HandoffProject(models.Model):
             country = d["province"] and self.env.ref("base.ca" if d["province"] in values.CANADA else "base.us")
             state = country and self.env["res.country.state"].search([("country_id", "=", country.id), ("code", "=", d["province"])], limit=1)
             return {"name": d["name"], "ref": record.key, "is_company": True, "street": d["street"] or False, "city": d["city"] or False, "zip": d["postal"] or False, "phone": d["phone"] or False,
-                    "email": d["email"] or False, "comment": d["notes"] or False, "state_id": state.id if state else False, "country_id": country.id if country else False}
+                    "email": d["email"] or False, "comment": d["notes"] or False, "former_refs": d.get("former") or False, "state_id": state.id if state else False, "country_id": country.id if country else False}
         if entity == "contact":
             return {"name": d["contact"], "type": "contact", "parent_id": ids["customer", record.key]}
         if entity == "equipment":
@@ -346,10 +350,15 @@ class HandoffProject(models.Model):
         try:
             with self.env.cr.savepoint():
                 done, lines = self._load(plan, strict=False)
+                loaded = time.time() - start
                 result.update(done=done, lines=lines, checks=self._checks(plan))
+                result["proof"] = self._prove(plan, result["checks"], loaded)
                 raise _Rewind
         except _Rewind:
             self.env.invalidate_all()
+        for r in self.requirement_ids.filtered(lambda r: r.id in result["proof"]):
+            passed, evidence = result["proof"][r.id]
+            r.sudo().write({"result": "passed" if passed else "failed", "evidence": evidence})
         return self._record("rehearsal", plan, result, time.time() - start)
 
     def _record(self, kind, plan, result, seconds):

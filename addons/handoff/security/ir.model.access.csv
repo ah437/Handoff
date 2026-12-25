@@ -9,3 +9,6 @@ run_user,run,model_handoff_run,group_user,1,0,0,0
 line_user,line,model_handoff_run_line,group_user,1,0,0,0
 check_user,check,model_handoff_run_check,group_user,1,0,0,0
 link_user,link,model_handoff_link,group_user,1,0,0,0
+requirement_user,requirement,model_handoff_requirement,group_user,1,1,1,1
+input_user,input,model_handoff_input,group_user,1,1,1,1
+measure_user,measure,model_handoff_measure,group_user,1,1,1,1

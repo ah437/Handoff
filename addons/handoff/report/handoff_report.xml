@@ -3,6 +3,13 @@
         <field name="name">Handoff Report</field><field name="model">handoff.project</field><field name="report_type">qweb-pdf</field><field name="report_name">handoff.report_project</field>
         <field name="print_report_name">'Handoff - %s' % object.name</field><field name="binding_model_id" ref="model_handoff_project"/>
     </record>
+    <record id="action_proposal" model="ir.actions.report">
+        <field name="name">Proposal</field><field name="model">handoff.project</field><field name="report_type">qweb-pdf</field><field name="report_name">handoff.report_proposal</field>
+        <field name="print_report_name">'Proposal - %s' % object.name</field><field name="binding_model_id" ref="model_handoff_project"/>
+    </record>
+    <template id="report_proposal">
+        <t t-call="web.html_container"><t t-foreach="docs" t-as="project"><t t-call="web.external_layout"><div class="page"><h2>A proposal for <t t-out="project.name"/></h2><t t-call="handoff.proposal_body"/></div></t></t></t>
+    </template>
     <template id="report_project">
         <t t-call="web.html_container"><t t-foreach="docs" t-as="project"><t t-call="web.external_layout"><div class="page">
             <t t-set="run" t-value="project.live_run_id or project.last_rehearsal_id"/>

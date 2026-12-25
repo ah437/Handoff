@@ -26,6 +26,7 @@
             <t t-set="done" t-value="project.question_ids.filtered('answered')"/>
             <t t-set="run" t-value="project.live_run_id or project.last_rehearsal_id"/>
             <div class="o_handoff">
+                <t t-call="handoff.tabs"/>
                 <h1 t-out="project.name"/>
                 <p class="lead" t-if="project.stage in ('files',)">We're still getting your files ready. Check back soon.</p>
                 <p class="lead" t-if="project.stage == 'questions'">We've read your files. <b><t t-out="len(open)"/> question<t t-if="len(open) != 1">s</t></b> only you can answer, then we'll do a full practice run.</p>

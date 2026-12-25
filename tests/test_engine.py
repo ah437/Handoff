@@ -137,3 +137,34 @@ def test_generated_customers_come_out_right(seed):
     plan, _answers, unexpected = answer_all(tables, mapping, planted)
     assert not unexpected and not wrong(plan, truth)
     assert all(len(t.rows) == len(plan.fates[e]) for e, t in tables.items())
+
+
+def test_findings_only_count_what_is_really_there():
+    plan = contracts(("K1", "C1", "100", "2025-01-01", "2026-12-01"), ("K2", "C1", "40", "2026-02-01", "2027-02-01"), ("K3", "C1", "9", "2026-02-01", "2028-02-01"))
+    got = {f["key"]: (f["count"], f["value"]) for f in engine.findings(plan, DAY)}
+    assert got == {"lapsed": (1, 100.0), "ending": (1, 40.0)}
+
+
+CASE = {"retype_hours": (10, 10), "retype_saved": (50, 50), "hour_cost": (30, 30), "lapsed_value": (10000, 10000), "lapsed_kept": (50, 50), "margin": (20, 20), "setup_price": (3000, 5000), "year_price": (2000, 2000)}
+
+
+def test_business_case_adds_up():
+    c = engine.business_case(CASE)
+    assert c["low"] == {"time": 7200, "renewals": 1000, "gain": 8200, "cost": 7000, "net": 1200, "payback_months": 9.7}
+    assert c["high"]["cost"] == 5000  # the low case is the one that pays the higher price
+
+
+def test_business_case_admits_when_it_never_pays_back():
+    assert engine.business_case({**CASE, "retype_hours": (0, 0), "margin": (0, 0)})["low"]["payback_months"] is None
+    with pytest.raises(ValueError, match="Setup, once"):
+        engine.business_case({k: v for k, v in CASE.items() if k != "setup_price"})
+
+
+def test_the_example_in_the_api_guide_is_right():
+    import re
+    sys.path.insert(0, str(ROOT / "examples" / "website"))
+    from northline import Northline
+    guide = (ROOT / "docs" / "api.md").read_text()
+    body = re.search(r'^\{"id": "form-1042".*\}$', guide, re.M)[0].encode()
+    stamp, signature = re.search(r"X-Timestamp: (\d+)", guide)[1], re.search(r"X-Signature: (\w+)", guide)[1]
+    assert Northline("", "brightwater-web", "local-demo-key-not-secret").headers(body, int(stamp))["X-Signature"] == signature

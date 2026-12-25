@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handoff: check your spreadsheets</title>
+<meta name="description" content="Drop in your customer, equipment and contract lists and see what's in them. Nothing leaves your browser.">
+<style>
+:root{--ink:#1f2430;--soft:#565d6b;--line:#d9dce3;--brand:#714b67;--wash:#f6f1f5;--good:#1d6b45;--bad:#a12a22}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
+main,header>div{max-width:900px;margin:0 auto;padding:0 20px}
+header{background:var(--brand);color:#fff;padding:44px 0 40px}
+h1{font-size:clamp(1.9rem,5vw,2.7rem);line-height:1.12;letter-spacing:-.02em;margin:0 0 12px;max-width:17ch;text-wrap:balance}header p{margin:0 0 22px;max-width:54ch;font-size:1.1rem}
+h2{font-size:1.4rem;margin:52px 0 6px;letter-spacing:-.01em}h2+p{margin:0 0 16px;color:var(--soft)}
+button,.file{font:inherit;font-weight:600;border-radius:8px;padding:11px 18px;border:1px solid transparent;cursor:pointer;display:inline-block}
+.main{background:#fff;color:var(--brand)}.file{border-color:#ffffff90;color:#fff}.file input{position:absolute;opacity:0;width:1px;height:1px}
+.actions{display:flex;gap:12px;flex-wrap:wrap}header small{display:block;margin-top:16px;opacity:.92}a{color:var(--brand)}header a{color:#fff}
+:focus-visible,.file:focus-within{outline:3px solid #f0a020;outline-offset:2px}button[disabled]{opacity:.6;cursor:wait}
+#status{padding:14px 0 0;min-height:42px;color:var(--soft)}#status.bad{color:var(--bad)}
+.fact{padding:16px 0;border-bottom:1px solid var(--line)}.fact p{margin:0}.fact .big{font-size:1.2rem}.fact .eg,.muted{color:var(--soft);font-size:.92rem}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:.88rem;color:var(--soft);font-weight:600}.n{text-align:right;font-variant-numeric:tabular-nums}.scroll{overflow-x:auto}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:16px 18px 14px;margin:0 0 12px}legend{float:left;width:100%;font-weight:600;margin-bottom:6px;padding:0}legend+*{clear:both}
+fieldset label{display:flex;gap:10px;padding:7px 0;cursor:pointer}input[type=radio]{accent-color:var(--brand);margin-top:6px}fieldset.done{background:var(--wash);border-color:#e3d6e0}
+input[type=text],input[type=number],select{font:inherit;padding:7px 9px;border:1px solid #a7adb9;border-radius:6px;max-width:100%}input[type=number]{width:104px}
+details{border-bottom:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:600}.total td{font-weight:700}
+footer{margin:64px 0 0;padding:26px 20px;border-top:1px solid var(--line);text-align:center;color:var(--soft)}
+</style>
+</head>
+<body>
+<header><div>
+<h1>See what's hiding in your spreadsheets</h1>
+<p>Drop in your customer, equipment and contract lists. You'll see what they say about your business, and what would have to be settled before moving them.</p>
+<div class="actions"><button class="main" id="sample" disabled>Use the example files</button><label class="file">Choose your own<input type="file" id="files" multiple accept=".csv,.xlsx" disabled></label></div>
+<small>Your files stay in this browser. Nothing is uploaded.</small>
+</div></header>
+<main>
+<div id="status" role="status">Getting ready. The first visit takes a few seconds.</div>
+<div id="out" hidden>
+<section><h2>What the files show</h2><p>Counted from the rows, with examples you can look up.</p><div id="found"></div></section>
+<section><h2>What has to be settled</h2><p id="left"></p><div id="questions"></div></section>
+<section><h2>What would happen to each row</h2><p>Every row ends up in one of these columns.</p><div class="scroll"><table id="table"></table></div><details><summary>What was tidied without asking</summary><div id="fixes"></div></details><div id="columns"></div></section>
+<section><h2>What it could be worth</h2><p>Put in your own guesses, low and high. The low column assumes every guess goes badly.</p><div class="scroll"><table id="inputs"></table></div><div class="scroll" style="margin-top:20px"><table id="case"></table></div><p id="first"></p></section>
+</div>
+</main>
+<footer>Part of <a href="https://github.com/ah437/Handoff">Handoff</a>, a student project. Brightwater Mechanical is made up.</footer>
+<script type="module">
+const PYODIDE = new URL("python/", location.href).href;
+const $ = id => document.getElementById(id), money = n => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-CA");
+const SAMPLE_DAY = "2027-01-04", GUESS = {retype_hours: [10, 16], retype_saved: [40, 70], hour_cost: [30, 38], lapsed_value: [0, 0], lapsed_kept: [20, 40], margin: [25, 40], setup_price: [4500, 6000], year_price: [6000, 6000]};
+let py, bridge, day = null, guesses = structuredClone(GUESS), labels;
+
+// Everything that comes from a file is set as text, never as HTML.
+function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; }
+function say(text, bad = false) { $("status").textContent = text; $("status").className = bad ? "bad" : ""; }
+const why = e => String(e.message || e).trim().split("\n").pop().replace(/^[\w.]*Error: /, "");
+
+try {
+  const {loadPyodide} = await import(PYODIDE + "pyodide.mjs");
+  py = await loadPyodide({indexURL: PYODIDE});
+  py.unpackArchive(await (await fetch("handoff.zip")).arrayBuffer(), "zip");
+  bridge = py.pyimport("bridge");
+  labels = JSON.parse(bridge.inputs());
+  $("sample").disabled = $("files").disabled = false;
+  say("Ready.");
+} catch (e) { console.error(e); say("This page couldn't start. It needs a recent browser.", true); }
+
+async function open(list, today) {
+  bridge.reset(); day = today; guesses = structuredClone(GUESS);
+  say("Reading the files.");
+  const problems = [];
+  for (const f of list) { try { bridge.add(f.name, new Uint8Array(await f.arrayBuffer())); } catch (e) { problems.push(`${f.name}: ${why(e)}`); } }
+  draw(true);
+  if (problems.length) say(problems.join(" "), true);
+}
+$("files").onchange = e => { const list = [...e.target.files]; e.target.value = ""; if (list.length) open(list, null); };
+$("sample").onclick = async () => {
+  const names = ["Customer List - export FINAL (2).csv", "Equipment by site.xlsx", "contracts 2026.csv"];
+  open(await Promise.all(names.map(async n => new File([await (await fetch("samples/" + encodeURIComponent(n))).arrayBuffer()], n))), SAMPLE_DAY);
+};
+
+function draw(fresh) {
+  const r = JSON.parse(bridge.look(day));
+  $("out").hidden = !r.files.length;
+  if (!r.files.length) return;
+  columns(r.files);
+  for (const s of document.querySelectorAll("#out section")) s.hidden = !!r.problem && !s.contains($("columns"));
+  if (r.problem) { $("table").replaceChildren(); return say(r.problem, true); }
+  say(`Read ${r.files.map(f => `${f.rows} ${f.label.toLowerCase()}`).join(", ")}.`);
+  $("found").replaceChildren(...(r.found.length ? r.found.map(f => el("div", {className: "fact"}, el("p", {className: "big"}, el("b", {}, String(f.count)), ` ${f.title}${f.value == null ? "" : `, worth ${money(f.value)} a year`}.`), el("p", {}, f.why), el("p", {className: "eg"}, "Such as " + f.examples.slice(0, 3).join("; ") + "."))) : [el("p", {}, "Nothing stood out.")]));
+  const open = r.questions.filter(q => q.answer == null).length;
+  $("left").textContent = r.questions.length ? (open ? `${open} of ${r.questions.length} questions still need someone who knows the business.` : "Everything is answered.") : "Nothing. The files agree with each other.";
+  questions(r.questions);
+  $("table").replaceChildren(el("tr", {}, ...["", "Rows", "Would load", "Merged", "Left out", "Waiting"].map((h, i) => el("th", {className: i ? "n" : ""}, h))), ...r.table.map(row => el("tr", {}, ...row.map((v, i) => el("td", {className: i ? "n" : ""}, String(v))))));
+  $("fixes").replaceChildren(...Object.entries(r.fixes).map(([k, v]) => el("p", {}, `${k} (${v.count}). `, el("span", {className: "muted"}, v.example))));
+  if (fresh) { const v = (r.found.find(f => f.key === "lapsed") || {}).value || 0; guesses.lapsed_value = [v, v]; inputs(); }
+}
+function questions(list) {
+  const focus = document.activeElement?.id;
+  $("questions").replaceChildren(...list.map((q, i) => {
+    const pick = v => { bridge.answer(q.key, v); draw(); };
+    const typed = q.free ? el("label", {}, {money: "Or type the amount", date: "Or type the date, like 2026-03-31", text: "Type the name", customer: "Or type a customer number"}[q.free] + " ", el("input", {type: "text", id: `t${i}`, value: q.answer != null && !q.options.some(o => o[0] === q.answer) ? q.answer : "", onchange: e => e.target.value.trim() && pick(e.target.value.trim())})) : null;
+    return el("fieldset", {className: q.answer == null ? "" : "done"}, el("legend", {}, q.text), q.examples.length ? el("p", {className: "muted", style: "margin:0 0 6px"}, "For example: " + q.examples.join("; ")) : el("span"),
+      ...q.options.map(([v, label], j) => el("label", {}, el("input", {type: "radio", name: `q${i}`, id: `q${i}-${j}`, checked: q.answer === v, onchange: () => pick(v)}), label)), typed);
+  }));
+  if (focus) $(focus)?.focus({preventScroll: true});
+}
+function columns(files) {
+  $("columns").replaceChildren(...files.map(f => el("details", {open: !!f.fields.find(x => x[2] && !f.columns.some(c => c.field === x[0]))}, el("summary", {}, `Columns in ${f.name}`), ...f.notes.map(n => el("p", {className: "muted"}, n)),
+    el("table", {}, el("tr", {}, ...["Column", "First value", "Means"].map(h => el("th", {}, h))), ...f.columns.map(c => {
+      const s = el("select", {ariaLabel: `Meaning of ${c.name}`, onchange: e => { bridge.choose(f.list, c.name, e.target.value); draw(); }}, el("option", {value: ""}, "Don't move it"), ...f.fields.map(([v, l]) => el("option", {value: v}, l)));
+      s.value = c.field; return el("tr", {}, el("td", {}, c.name), el("td", {className: "muted"}, String(c.sample).slice(0, 40)), el("td", {}, s)); })))));
+}
+function inputs() {
+  $("inputs").replaceChildren(el("tr", {}, ...["", "Low", "High"].map(h => el("th", {}, h))), ...Object.entries(labels).map(([k, [label, unit]]) => el("tr", {}, el("td", {}, label + (unit === "hours" ? "" : ` (${unit})`)),
+    ...[0, 1].map(i => el("td", {}, el("input", {type: "number", min: 0, step: "any", value: guesses[k][i], ariaLabel: `${label}, ${i ? "high" : "low"}`, oninput: e => { guesses[k][i] = Math.max(0, Number(e.target.value) || 0); worth(); }}))))));
+  worth();
+}
+function worth() {
+  const c = JSON.parse(bridge.case(JSON.stringify(guesses)));
+  const row = (label, f, cls = "") => el("tr", {className: cls}, el("td", {}, label), ...["low", "high"].map(k => el("td", {className: "n"}, f(c[k]))));
+  $("case").replaceChildren(el("tr", {}, el("th", {}, "First year"), el("th", {className: "n"}, "If the low guesses are right"), el("th", {className: "n"}, "If the high ones are")),
+    row("Office time saved", x => money(x.time)), row("Kept from renewals that were slipping", x => money(x.renewals)), row("Setup and subscription", x => money(-x.cost)), row("Left over", x => money(x.net), "total"), row("Months to pay back the setup", x => x.payback_months ?? "Never"));
+  $("first").textContent = `Check these two guesses first, because they change the answer most: ${c.first.map(s => s[0].toLowerCase() + s.slice(1)).join(", and ")}.`;
+}
+window.ready = true;
+</script>
+</body>
+</html>

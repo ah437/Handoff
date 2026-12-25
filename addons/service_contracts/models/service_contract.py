@@ -25,10 +25,23 @@ class ServiceContract(models.Model):
     _dates_in_order = models.Constraint("CHECK(date_end IS NULL OR date_end >= date_start)", "A contract can't end before it starts.")
     _visits_positive = models.Constraint("CHECK(visits_per_year >= 0)", "Visits a year can't be negative.")
 
-    @api.depends("visit_ids.date", "visit_ids.state")
+    @api.depends("visit_ids.date", "visit_ids.state", "visit_ids.kind")
     def _compute_next_visit(self):
         for contract in self:
-            contract.next_visit = min(contract.visit_ids.filtered(lambda v: v.state == "planned").mapped("date"), default=False)
+            contract.next_visit = min(contract.visit_ids.filtered(lambda v: v.state == "planned" and v.kind == "plan").mapped("date"), default=False)
+
+    def action_renew(self):
+        """One more year, counted from the old end date so the contract has no gap, unless it ended long ago."""
+        today = fields.Date.context_today(self)
+        for contract in self:
+            start = contract.date_end if contract.date_end and contract.date_end > today - relativedelta(days=90) else today
+            contract.write({"date_end": start + relativedelta(years=1), "state": "active"})
+        self.plan_next_visit()
+
+    def action_end(self):
+        """The customer decided not to continue. Visits that were planned come off the calendar."""
+        self.visit_ids.filtered(lambda v: v.state == "planned" and v.kind == "plan").unlink()
+        self.write({"state": "ended"})
 
     def plan_next_visit(self, today=None):
         """Plan one visit for each active contract that has none coming up."""
@@ -36,7 +49,7 @@ class ServiceContract(models.Model):
         todo = self.filtered(lambda c: c.state == "active" and c.visits_per_year and not c.next_visit)
         visits = []
         for contract in todo:
-            last = max(contract.visit_ids.filtered(lambda v: v.state == "done").mapped("date"), default=None)
+            last = max(contract.visit_ids.filtered(lambda v: v.state == "done" and v.kind == "plan").mapped("date"), default=None)
             every = relativedelta(days=round(365 / contract.visits_per_year))
             date = max(last + every, today) if last else max(contract.date_start, today) + every
             if not contract.date_end or date <= contract.date_end:
@@ -52,6 +65,7 @@ class ServiceVisit(models.Model):
     contract_id = fields.Many2one("service.contract", required=True, index=True, ondelete="cascade")
     partner_id = fields.Many2one(related="contract_id.partner_id", store=True)
     date = fields.Date(required=True)
+    kind = fields.Selection([("plan", "Planned maintenance"), ("call", "Service call")], default="plan", required=True, help="Service calls don't move the maintenance schedule.")
     technician_id = fields.Many2one("res.users")
     state = fields.Selection([("planned", "Planned"), ("done", "Done")], default="planned", required=True)
     notes = fields.Text()

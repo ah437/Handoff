@@ -1,0 +1,574 @@
+{
+ "info": {
+  "name": "Northline service requests",
+  "description": "Every call signs itself. Run them in order against the demo (./start.sh live).",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "item": [
+  {
+   "name": "Send a request",
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.collectionVariables.set(\"request_id\", \"pm-\" + Date.now());",
+       "const now = Math.floor(Date.now() / 1000) + Number(pm.variables.get(\"clock_off\") || 0);",
+       "const body = pm.request.body && pm.request.body.raw ? pm.variables.replaceIn(pm.request.body.raw) : \"\";",
+       "if (body) pm.request.body.update(body);   // sign exactly what is sent",
+       "const key = pm.variables.get(\"wrong_key\") || pm.variables.get(\"key\");",
+       "pm.request.headers.upsert({key: \"X-Connection\", value: pm.variables.get(\"connection\")});",
+       "pm.request.headers.upsert({key: \"X-Timestamp\", value: String(now)});",
+       "pm.request.headers.upsert({key: \"X-Signature\", value: require(\"crypto-js\").HmacSHA256(now + \".\" + body, key).toString()});"
+      ]
+     }
+    },
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"answers 201\", () => pm.response.to.have.status(201));",
+       "const out = pm.response.json();",
+       "pm.test(\"books a visit\", () => { pm.expect(out.status).to.eql(\"booked\"); pm.expect(out.visit_date).to.match(/^\\d{4}-\\d\\d-\\d\\d$/); });",
+       "pm.collectionVariables.set(\"first\", out.request);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{url}}/service/v1/requests",
+     "host": [
+      "{{url}}"
+     ],
+     "path": [
+      "service",
+      "v1",
+      "requests"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"id\": \"{{request_id}}\",\n  \"customer\": \"C-1006\",\n  \"summary\": \"No cooling in the walk-in\",\n  \"phone\": \"416-555-0188\",\n  \"urgency\": \"urgent\"\n}"
+    }
+   }
+  },
+  {
+   "name": "Send it again",
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "const now = Math.floor(Date.now() / 1000) + Number(pm.variables.get(\"clock_off\") || 0);",
+       "const body = pm.request.body && pm.request.body.raw ? pm.variables.replaceIn(pm.request.body.raw) : \"\";",
+       "if (body) pm.request.body.update(body);   // sign exactly what is sent",
+       "const key = pm.variables.get(\"wrong_key\") || pm.variables.get(\"key\");",
+       "pm.request.headers.upsert({key: \"X-Connection\", value: pm.variables.get(\"connection\")});",
+       "pm.request.headers.upsert({key: \"X-Timestamp\", value: String(now)});",
+       "pm.request.headers.upsert({key: \"X-Signature\", value: require(\"crypto-js\").HmacSHA256(now + \".\" + body, key).toString()});"
+      ]
+     }
+    },
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
+       "pm.test(\"same request, not a second visit\", () => { const out = pm.response.json(); pm.expect(out.repeat).to.be.true; pm.expect(out.request).to.eql(pm.collectionVariables.get(\"first\")); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{url}}/service/v1/requests",
+     "host": [
+      "{{url}}"
+     ],
+     "path": [
+      "service",
+      "v1",
+      "requests"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"id\": \"{{request_id}}\",\n  \"customer\": \"C-1006\",\n  \"summary\": \"No cooling in the walk-in\",\n  \"phone\": \"416-555-0188\",\n  \"urgency\": \"urgent\"\n}"
+    }
+   }
+  },
+  {
+   "name": "Look it up",
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "const now = Math.floor(Date.now() / 1000) + Number(pm.variables.get(\"clock_off\") || 0);",
+       "const body = pm.request.body && pm.request.body.raw ? pm.variables.replaceIn(pm.request.body.raw) : \"\";",
+       "if (body) pm.request.body.update(body);   // sign exactly what is sent",
+       "const key = pm.variables.get(\"wrong_key\") || pm.variables.get(\"key\");",
+       "pm.request.headers.upsert({key: \"X-Connection\", value: pm.variables.get(\"connection\")});",
+       "pm.request.headers.upsert({key: \"X-Timestamp\", value: String(now)});",
+       "pm.request.headers.upsert({key: \"X-Signature\", value: require(\"crypto-js\").HmacSHA256(now + \".\" + body, key).toString()});"
+      ]
+     }
+    },
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"answers 200\", () => pm.response.to.have.status(200));",
+       "pm.test(\"is the one we sent\", () => pm.expect(pm.response.json().request).to.eql(pm.collectionVariables.get(\"first\")));"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{url}}/service/v1/requests/{{request_id}}",
+     "host": [
+      "{{url}}"
+     ],
+     "path": [
+      "service",
+      "v1",
+      "requests",
+      "{{request_id}}"
+     ]
+    }
+   }
+  },
+  {
+   "name": "Use an old customer number",
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "const now = Math.floor(Date.now() / 1000) + Number(pm.variables.get(\"clock_off\") || 0);",
+       "const body = pm.request.body && pm.request.body.raw ? pm.variables.replaceIn(pm.request.body.raw) : \"\";",
+       "if (body) pm.request.body.update(body);   // sign exactly what is sent",
+       "const key = pm.variables.get(\"wrong_key\") || pm.variables.get(\"key\");",
+       "pm.request.headers.upsert({key: \"X-Connection\", value: pm.variables.get(\"connection\")});",
+       "pm.request.headers.upsert({key: \"X-Timestamp\", value: String(now)});",
+       "pm.request.headers.upsert({key: \"X-Signature\", value: require(\"crypto-js\").HmacSHA256(now + \".\" + body, key).toString()});"
+      ]
+     }
+    },
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"answers 201\", () => pm.response.to.have.status(201));",
+       "pm.test(\"finds the merged customer\", () => pm.expect(pm.response.json().customer.number).to.eql(\"C-1051\"));"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{url}}/service/v1/requests",
+     "host": [
+      "{{url}}"
+     ],
+     "path": [
+      "service",
+      "v1",
+      "requests"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"id\": \"{{request_id}}-old\",\n  \"customer\": \"C-9000\",\n  \"summary\": \"No cooling in the walk-in\",\n  \"phone\": \"416-555-0188\",\n  \"urgency\": \"urgent\"\n}"
+    }
+   }
+  },
+  {
+   "name": "Customer without a contract",
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "const now = Math.floor(Date.now() / 1000) + Number(pm.variables.get(\"clock_off\") || 0);",
+       "const body = pm.request.body && pm.request.body.raw ? pm.variables.replaceIn(pm.request.body.raw) : \"\";",
+       "if (body) pm.request.body.update(body);   // sign exactly what is sent",
+       "const key = pm.variables.get(\"wrong_key\") || pm.variables.get(\"key\");",
+       "pm.request.headers.upsert({key: \"X-Connection\", value: pm.variables.get(\"connection\")});",
+       "pm.request.headers.upsert({key: \"X-Timestamp\", value: String(now)});",
+       "pm.request.headers.upsert({key: \"X-Signature\", value: require(\"crypto-js\").HmacSHA256(now + \".\" + body, key).toString()});"
+      ]
+     }
+    },
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"answers 201\", () => pm.response.to.have.status(201));",
+       "pm.test(\"needs a quote\", () => pm.expect(pm.response.json().status).to.eql(\"quote\"));"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{url}}/service/v1/requests",
+     "host": [
+      "{{url}}"
+     ],
+     "path": [
+      "service",
+      "v1",
+      "requests"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"id\": \"{{request_id}}-quote\",\n  \"customer\": \"C-1393\",\n  \"summary\": \"No cooling in the walk-in\",\n  \"phone\": \"416-555-0188\",\n  \"urgency\": \"urgent\"\n}"
+    }
+   }
+  },
+  {
+   "name": "Same id, different request",
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "const now = Math.floor(Date.now() / 1000) + Number(pm.variables.get(\"clock_off\") || 0);",
+       "const body = pm.request.body && pm.request.body.raw ? pm.variables.replaceIn(pm.request.body.raw) : \"\";",
+       "if (body) pm.request.body.update(body);   // sign exactly what is sent",
+       "const key = pm.variables.get(\"wrong_key\") || pm.variables.get(\"key\");",
+       "pm.request.headers.upsert({key: \"X-Connection\", value: pm.variables.get(\"connection\")});",
+       "pm.request.headers.upsert({key: \"X-Timestamp\", value: String(now)});",
+       "pm.request.headers.upsert({key: \"X-Signature\", value: require(\"crypto-js\").HmacSHA256(now + \".\" + body, key).toString()});"
+      ]
+     }
+    },
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"answers 409\", () => pm.response.to.have.status(409));",
+       "pm.test(\"says id_reused and how to fix it\", () => { const e = pm.response.json().error; pm.expect(e.code).to.eql(\"id_reused\"); pm.expect(e.fix).to.be.a(\"string\").and.not.empty; });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{url}}/service/v1/requests",
+     "host": [
+      "{{url}}"
+     ],
+     "path": [
+      "service",
+      "v1",
+      "requests"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"id\": \"{{request_id}}\",\n  \"customer\": \"C-1006\",\n  \"summary\": \"Something else\",\n  \"phone\": \"416-555-0188\",\n  \"urgency\": \"urgent\"\n}"
+    }
+   }
+  },
+  {
+   "name": "Missing summary",
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "const now = Math.floor(Date.now() / 1000) + Number(pm.variables.get(\"clock_off\") || 0);",
+       "const body = pm.request.body && pm.request.body.raw ? pm.variables.replaceIn(pm.request.body.raw) : \"\";",
+       "if (body) pm.request.body.update(body);   // sign exactly what is sent",
+       "const key = pm.variables.get(\"wrong_key\") || pm.variables.get(\"key\");",
+       "pm.request.headers.upsert({key: \"X-Connection\", value: pm.variables.get(\"connection\")});",
+       "pm.request.headers.upsert({key: \"X-Timestamp\", value: String(now)});",
+       "pm.request.headers.upsert({key: \"X-Signature\", value: require(\"crypto-js\").HmacSHA256(now + \".\" + body, key).toString()});"
+      ]
+     }
+    },
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"answers 422\", () => pm.response.to.have.status(422));",
+       "pm.test(\"says missing_field and how to fix it\", () => { const e = pm.response.json().error; pm.expect(e.code).to.eql(\"missing_field\"); pm.expect(e.fix).to.be.a(\"string\").and.not.empty; });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{url}}/service/v1/requests",
+     "host": [
+      "{{url}}"
+     ],
+     "path": [
+      "service",
+      "v1",
+      "requests"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"id\": \"{{request_id}}-x\",\n  \"customer\": \"C-1006\"\n}"
+    }
+   }
+  },
+  {
+   "name": "Unknown customer",
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "const now = Math.floor(Date.now() / 1000) + Number(pm.variables.get(\"clock_off\") || 0);",
+       "const body = pm.request.body && pm.request.body.raw ? pm.variables.replaceIn(pm.request.body.raw) : \"\";",
+       "if (body) pm.request.body.update(body);   // sign exactly what is sent",
+       "const key = pm.variables.get(\"wrong_key\") || pm.variables.get(\"key\");",
+       "pm.request.headers.upsert({key: \"X-Connection\", value: pm.variables.get(\"connection\")});",
+       "pm.request.headers.upsert({key: \"X-Timestamp\", value: String(now)});",
+       "pm.request.headers.upsert({key: \"X-Signature\", value: require(\"crypto-js\").HmacSHA256(now + \".\" + body, key).toString()});"
+      ]
+     }
+    },
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"answers 422\", () => pm.response.to.have.status(422));",
+       "pm.test(\"says unknown_customer and how to fix it\", () => { const e = pm.response.json().error; pm.expect(e.code).to.eql(\"unknown_customer\"); pm.expect(e.fix).to.be.a(\"string\").and.not.empty; });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{url}}/service/v1/requests",
+     "host": [
+      "{{url}}"
+     ],
+     "path": [
+      "service",
+      "v1",
+      "requests"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"id\": \"{{request_id}}-u\",\n  \"customer\": \"C-0\",\n  \"summary\": \"No cooling in the walk-in\",\n  \"phone\": \"416-555-0188\",\n  \"urgency\": \"urgent\"\n}"
+    }
+   }
+  },
+  {
+   "name": "Wrong key",
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.variables.set(\"wrong_key\", \"nope\");",
+       "const now = Math.floor(Date.now() / 1000) + Number(pm.variables.get(\"clock_off\") || 0);",
+       "const body = pm.request.body && pm.request.body.raw ? pm.variables.replaceIn(pm.request.body.raw) : \"\";",
+       "if (body) pm.request.body.update(body);   // sign exactly what is sent",
+       "const key = pm.variables.get(\"wrong_key\") || pm.variables.get(\"key\");",
+       "pm.request.headers.upsert({key: \"X-Connection\", value: pm.variables.get(\"connection\")});",
+       "pm.request.headers.upsert({key: \"X-Timestamp\", value: String(now)});",
+       "pm.request.headers.upsert({key: \"X-Signature\", value: require(\"crypto-js\").HmacSHA256(now + \".\" + body, key).toString()});"
+      ]
+     }
+    },
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"answers 401\", () => pm.response.to.have.status(401));",
+       "pm.test(\"says bad_signature and how to fix it\", () => { const e = pm.response.json().error; pm.expect(e.code).to.eql(\"bad_signature\"); pm.expect(e.fix).to.be.a(\"string\").and.not.empty; });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{url}}/service/v1/requests",
+     "host": [
+      "{{url}}"
+     ],
+     "path": [
+      "service",
+      "v1",
+      "requests"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"id\": \"{{request_id}}\",\n  \"customer\": \"C-1006\",\n  \"summary\": \"No cooling in the walk-in\",\n  \"phone\": \"416-555-0188\",\n  \"urgency\": \"urgent\"\n}"
+    }
+   }
+  },
+  {
+   "name": "Clock nine minutes slow",
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.variables.set(\"wrong_key\", \"\");",
+       "pm.variables.set(\"clock_off\", \"-540\");",
+       "const now = Math.floor(Date.now() / 1000) + Number(pm.variables.get(\"clock_off\") || 0);",
+       "const body = pm.request.body && pm.request.body.raw ? pm.variables.replaceIn(pm.request.body.raw) : \"\";",
+       "if (body) pm.request.body.update(body);   // sign exactly what is sent",
+       "const key = pm.variables.get(\"wrong_key\") || pm.variables.get(\"key\");",
+       "pm.request.headers.upsert({key: \"X-Connection\", value: pm.variables.get(\"connection\")});",
+       "pm.request.headers.upsert({key: \"X-Timestamp\", value: String(now)});",
+       "pm.request.headers.upsert({key: \"X-Signature\", value: require(\"crypto-js\").HmacSHA256(now + \".\" + body, key).toString()});"
+      ]
+     }
+    },
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"answers 401\", () => pm.response.to.have.status(401));",
+       "pm.test(\"says clock and how to fix it\", () => { const e = pm.response.json().error; pm.expect(e.code).to.eql(\"clock\"); pm.expect(e.fix).to.be.a(\"string\").and.not.empty; });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{url}}/service/v1/requests",
+     "host": [
+      "{{url}}"
+     ],
+     "path": [
+      "service",
+      "v1",
+      "requests"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"id\": \"{{request_id}}\",\n  \"customer\": \"C-1006\",\n  \"summary\": \"No cooling in the walk-in\",\n  \"phone\": \"416-555-0188\",\n  \"urgency\": \"urgent\"\n}"
+    }
+   }
+  }
+ ],
+ "variable": [
+  {
+   "key": "url",
+   "value": "http://localhost:8069"
+  },
+  {
+   "key": "connection",
+   "value": "brightwater-web"
+  },
+  {
+   "key": "key",
+   "value": "local-demo-key-not-secret"
+  },
+  {
+   "key": "request_id",
+   "value": ""
+  },
+  {
+   "key": "first",
+   "value": ""
+  }
+ ]
+}

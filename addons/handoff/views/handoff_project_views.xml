@@ -12,6 +12,8 @@
                     <button name="action_go_live" type="object" string="Load Newer Files" invisible="stage != 'live'" groups="handoff.group_manager"/>
                     <button name="action_undo" type="object" string="Undo" invisible="stage != 'live'" groups="handoff.group_manager" confirm="This removes everything that was moved, unless someone has started working on it. Continue?"/>
                     <button name="action_open_portal" type="object" string="Customer's Page" invisible="stage == 'files'"/>
+                    <button name="action_open_proposal" type="object" string="Proposal" invisible="not requirement_ids"/>
+                    <button name="action_open_results" type="object" string="Results" invisible="stage not in ('live', 'accepted') or not measure_ids"/>
                     <field name="stage" widget="statusbar"/>
                 </header>
                 <sheet>
@@ -19,9 +21,17 @@
                     <div class="alert alert-info" role="status" invisible="stage == 'accepted'"><field name="blocker" readonly="1" class="mb-0"/></div>
                     <group>
                         <group><field name="partner_id"/><field name="user_id"/><field name="go_live_date" readonly="stage in ('live', 'accepted')"/></group>
-                        <group><field name="estimate" invisible="not estimate"/><field name="approved_by" invisible="not approved_by"/><field name="accepted_by" invisible="not accepted_by"/><field name="fingerprint" groups="base.group_no_one"/><field name="live_run_id" invisible="1"/></group>
+                        <group><field name="proven" invisible="not proven"/><field name="estimate" invisible="not estimate"/><field name="approved_by" invisible="not approved_by"/><field name="accepted_by" invisible="not accepted_by"/><field name="fingerprint" groups="base.group_no_one"/><field name="live_run_id" invisible="1"/></group>
                     </group>
                     <notebook>
+                        <page string="Requirements" name="requirements">
+                            <field name="requirement_ids"><list editable="bottom" decoration-danger="result == 'failed'"><field name="sequence" widget="handle"/><field name="name"/><field name="said_by" optional="hide"/><field name="priority" width="95px"/><field name="fit" width="125px"/><field name="how" optional="hide"/><field name="reason" optional="hide"/><field name="check" optional="hide"/><field name="target" optional="hide"/><field name="result" widget="badge" width="80px" decoration-success="result == 'passed'" decoration-danger="result == 'failed'"/><field name="evidence" optional="show" width="330px"/></list></field>
+                        </page>
+                        <page string="What Their Files Show" name="found" invisible="not found_html"><field name="found_html" nolabel="1"/></page>
+                        <page string="Business Case" name="case">
+                            <field name="input_ids"><list editable="bottom"><field name="key"/><field name="low" width="90px"/><field name="high" width="90px"/><field name="unit" width="60px"/><field name="source"/></list></field>
+                            <field name="case_html" nolabel="1" invisible="not case_html"/>
+                        </page>
                         <page string="Files" name="files">
                             <field name="file_ids" readonly="stage == 'accepted'"><list>
                                 <field name="entity"/><field name="name"/><field name="rows"/><field name="unsure" string="Unclear" width="80px" decoration-warning="unsure"/><field name="changes" optional="show"/><field name="notes" optional="hide"/></list>
@@ -41,7 +51,10 @@
                         <page string="Moved" name="moved" invisible="stage not in ('live', 'accepted')"><field name="link_ids" readonly="1"><list><field name="entity"/><field name="key"/><button name="action_open" type="object" string="Open"/></list></field></page>
                         <page string="Since Go-live" name="usage" invisible="stage not in ('live', 'accepted')">
                             <p class="text-muted">Data nobody opens is an early sign that a customer has gone back to their spreadsheet.</p>
-                            <group><field name="used_customers"/><field name="used_equipment"/><field name="visits_done"/></group>
+                            <group><field name="used_customers"/><field name="used_equipment"/><field name="visits_done"/><field name="simulated" groups="base.group_no_one"/></group>
+                        </page>
+                        <page string="Success Measures" name="measures">
+                            <field name="measure_ids"><list editable="bottom" decoration-success="met"><field name="sequence" widget="handle"/><field name="name"/><field name="before"/><field name="check"/><field name="target" width="80px"/><field name="value" width="80px"/><field name="detail"/><field name="met" column_invisible="1"/></list></field>
                         </page>
                     </notebook>
                 </sheet>
@@ -50,6 +63,6 @@
         </field>
     </record>
     <record id="project_list" model="ir.ui.view"><field name="model">handoff.project</field><field name="arch" type="xml"><list><field name="name"/><field name="user_id" widget="many2one_avatar_user"/><field name="go_live_date" widget="remaining_days"/><field name="blocker"/><field name="stage" widget="badge" decoration-success="stage in ('ready', 'live', 'accepted')" decoration-warning="stage in ('questions', 'approve')" decoration-info="stage in ('files', 'rehearse')"/></list></field></record>
-    <record id="project_action" model="ir.actions.act_window"><field name="name">Customer Moves</field><field name="res_model">handoff.project</field><field name="view_mode">list,form</field><field name="help" type="html"><p class="o_view_nocontent_smiling_face">Start with the customer's name</p><p>Then add the files they sent you.</p></field></record>
+    <record id="project_action" model="ir.actions.act_window"><field name="name">Customers</field><field name="res_model">handoff.project</field><field name="view_mode">list,form</field><field name="help" type="html"><p class="o_view_nocontent_smiling_face">Start with the customer's name</p><p>Then add the files they sent you.</p></field></record>
     <menuitem id="menu_root" name="Handoff" web_icon="handoff,static/description/icon.png" action="project_action" sequence="5" groups="group_user"/>
 </odoo>

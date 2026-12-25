@@ -2,3 +2,4 @@ id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 contract_user,contract user,model_service_contract,base.group_user,1,1,1,0
 contract_admin,contract admin,model_service_contract,base.group_system,1,1,1,1
 visit_user,visit user,model_service_visit,base.group_user,1,1,1,1
+equipment_staff,equipment staff,maintenance.model_maintenance_equipment,base.group_user,1,1,0,0

@@ -1,0 +1,27 @@
+name: Browser demo
+on:
+  push: {branches: [main]}
+  workflow_dispatch:
+permissions: {contents: read, pages: write, id-token: write}
+concurrency: {group: pages}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs: {pages: "${{ steps.pages.outputs.on }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/build_site.py _site
+      - name: Is GitHub Pages turned on?
+        id: pages
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: if gh api "repos/${{ github.repository }}/pages" >/dev/null 2>&1; then echo "on=yes" >> "$GITHUB_OUTPUT"; else echo "::notice::Turn on GitHub Pages (Settings, Pages, Source = GitHub Actions) to publish the demo."; fi
+      - if: steps.pages.outputs.on == 'yes'
+        uses: actions/upload-pages-artifact@v3
+  publish:
+    needs: build
+    if: needs.build.outputs.pages == 'yes'
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: "${{ steps.out.outputs.page_url }}"}
+    steps:
+      - id: out
+        uses: actions/deploy-pages@v4

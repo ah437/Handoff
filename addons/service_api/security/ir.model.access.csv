@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+request_user,request,model_service_request,base.group_user,1,1,0,0
+connection_user,connection,model_service_connection,base.group_user,1,0,0,0
+connection_admin,connection admin,model_service_connection,base.group_system,1,1,1,1
+call_user,call,model_service_call,base.group_user,1,0,0,0

@@ -1,0 +1,82 @@
+<odoo>
+    <template id="tabs">
+        <nav class="o_handoff_tabs" aria-label="Pages" t-if="project.share_proposal or (project.live_run_id and project.measure_ids)">
+            <t t-set="base" t-value="'/my/handoff/%s' % project.id"/><t t-set="q" t-value="'?access_token=%s' % token"/>
+            <a t-if="project.share_proposal" t-attf-href="#{base}/proposal#{q}" t-att-aria-current="'page' if here == 'proposal' else None">Proposal</a>
+            <a t-if="project.file_ids" t-attf-href="#{base}#{q}" t-att-aria-current="'page' if here == 'move' else None">Your move</a>
+            <a t-if="project.live_run_id and project.measure_ids" t-attf-href="#{base}/results#{q}" t-att-aria-current="'page' if here == 'results' else None">Results</a>
+        </nav>
+    </template>
+
+    <template id="findings_list">
+        <div class="o_handoff_found">
+            <div t-foreach="found" t-as="f" class="o_handoff_fact">
+                <p class="o_handoff_big"><b t-out="f['count']"/> <t t-out="f['title']"/><t t-if="f['value']">, worth <b t-out="money(f['value'])"/> a year</t>.</p>
+                <p class="mb-1" t-out="f['why']"/>
+                <p class="text-muted small mb-0">Such as <t t-out="'; '.join(f['examples'][:3])"/>.</p>
+            </div>
+        </div>
+    </template>
+
+    <template id="case_table">
+        <p t-if="c.get('missing')" class="text-muted" t-out="c['missing']"/>
+        <t t-else="">
+            <table class="table table-sm o_handoff_table">
+                <thead><tr><th>First year</th><th class="text-end">If the low guesses are right</th><th class="text-end">If the high ones are</th></tr></thead>
+                <tbody>
+                    <tr t-foreach="[('Office time saved', 'time', 1), ('Kept from renewals that were slipping', 'renewals', 1), ('Setup and subscription', 'cost', -1)]" t-as="row"><td t-out="row[0]"/><td t-foreach="('low', 'high')" t-as="k" class="text-end" t-out="money(c[k][row[1]] * row[2])"/></tr>
+                    <tr class="fw-bold"><td>Left over in year one</td><td class="text-end" t-out="money(c['low']['net'])"/><td class="text-end" t-out="money(c['high']['net'])"/></tr>
+                    <tr><td>Months to pay back the setup</td><td t-foreach="('low', 'high')" t-as="k" class="text-end" t-out="c[k]['payback_months'] or 'Never'"/></tr>
+                </tbody>
+            </table>
+            <p>The answer depends most on two guesses: <b t-out="c['check_first'][0][0].lower() + c['check_first'][0][1:]"/>, and <b t-out="c['check_first'][1][0].lower() + c['check_first'][1][1:]"/>. Those are worth checking first.</p>
+        </t>
+    </template>
+
+    <template id="proposal_body">
+        <t t-if="project.found"><h2>What your files show</h2>
+            <p class="text-muted">Counted from the spreadsheets you sent us<t t-if="project.open_questions">. A few numbers may move once the open questions are answered</t>.</p>
+            <t t-call="handoff.findings_list"><t t-set="found" t-value="project.found"/><t t-set="money" t-value="project._money"/></t></t>
+        <h2>What you asked for</h2>
+        <div class="table-responsive"><table class="table o_handoff_table">
+            <thead><tr><th>What you need</th><th>How we'd do it</th><th/></tr></thead>
+            <tbody><tr t-foreach="project.requirement_ids" t-as="r">
+                <td><b t-out="r.name"/><span class="d-block text-muted small"><t t-out="r.said_by"/><t t-if="r.reason">: <t t-out="r.reason"/></t></span></td>
+                <td><t t-out="r.how"/><span t-if="r.evidence" class="d-block small text-muted">Tried with your data. <t t-out="r.evidence"/>.</span></td>
+                <td class="text-nowrap"><span t-if="r.result" t-attf-class="o_handoff_mark #{'ok' if r.result == 'passed' else 'bad'}" t-out="dict(r._fields['result'].selection)[r.result]"/><span t-else="" t-attf-class="o_handoff_mark #{'bad' if r.fit in ('extra', 'no') else ''}" t-out="dict(r._fields['fit'].selection)[r.fit]"/></td></tr></tbody>
+        </table></div>
+        <t t-if="project.input_ids"><h2>What it's worth</h2><t t-call="handoff.case_table"><t t-set="c" t-value="project._case()"/><t t-set="money" t-value="project._money"/></t>
+            <h3>Where the numbers come from</h3>
+            <div class="table-responsive"><table class="table table-sm o_handoff_table"><tr t-foreach="project.input_ids" t-as="l"><td t-out="dict(l._fields['key'].selection)[l.key]"/><td class="text-nowrap"><t t-set="show" t-value="lambda n: project._money(n) if l.unit == '$' else '%g%s' % (n, '%' if l.unit == '%' else ' ' + l.unit)"/><t t-out="show(l.low)"/><t t-if="l.high != l.low"> to <t t-out="show(l.high)"/></t></td><td class="text-muted" t-out="l.source"/></tr></table></div></t>
+    </template>
+
+    <template id="proposal_page">
+        <t t-call="portal.portal_layout"><t t-set="no_breadcrumbs" t-value="True"/><t t-set="title">Proposal</t>
+            <div class="o_handoff o_handoff_doc"><t t-call="handoff.tabs"/>
+                <h1>A proposal for <t t-out="project.name"/></h1>
+                <p class="lead">Your contracts, equipment and visits in one place, and a way for customers to ask for service that nobody has to retype.<t t-set="tested" t-value="project.requirement_ids.filtered('result')"/><t t-if="tested"> We tried it with your own data, and <t t-out="len(tested.filtered(lambda r: r.result == 'passed'))"/> of <t t-out="len(tested)"/> tests passed.</t></p>
+                <t t-call="handoff.proposal_body"/>
+                <p><a class="btn btn-secondary" t-attf-href="/my/handoff/#{project.id}/proposal.pdf?access_token=#{token}">Download as PDF</a></p>
+            </div></t>
+    </template>
+
+    <template id="results_page">
+        <t t-call="portal.portal_layout"><t t-set="no_breadcrumbs" t-value="True"/><t t-set="title">Results</t>
+            <t t-set="met" t-value="project.measure_ids.filtered('met')"/>
+            <div class="o_handoff o_handoff_doc"><t t-call="handoff.tabs"/>
+                <h1>How it's going</h1>
+                <p class="lead"><t t-out="len(met)"/> of the <t t-out="len(project.measure_ids)"/> goals we agreed on are met. Live since <t t-out="project.live_run_id.create_date" t-options="{'widget': 'date', 'format': 'MMMM d'}"/>.</p>
+                <p t-if="project.simulated" class="alert alert-warning">This is a demo. The month of activity behind these numbers is simulated.</p>
+                <div class="table-responsive"><table class="table o_handoff_table">
+                    <thead><tr><th>What should change</th><th>Before</th><th>Goal</th><th>Now</th><th/></tr></thead>
+                    <tbody><tr t-foreach="project.measure_ids" t-as="m"><t t-set="pct" t-value="'%' if m.check in ('on_time', 'typed') else ''"/>
+                        <td><b t-out="m.name"/></td><td t-out="m.before"/><td class="text-nowrap"><t t-out="'at most ' if m.check in m.LOWER_IS_BETTER and m.target else ''"/><t t-out="'%g' % m.target"/><t t-out="pct"/></td>
+                        <td><b><t t-out="'%.0f' % m.value"/><t t-out="pct"/></b><span class="d-block small text-muted" t-out="m.detail"/></td><td><span t-attf-class="o_handoff_mark #{'ok' if m.met else 'bad'}" t-out="'Met' if m.met else 'Not yet'"/></td></tr></tbody>
+                </table></div>
+                <t t-set="steps" t-value="project._next_steps()"/>
+                <t t-if="steps"><h2>What we suggest next</h2><ol><li t-foreach="steps" t-as="m" class="mb-2"><b t-out="m.name"/>. <t t-out="m.advice"/></li></ol></t>
+                <h2>Who has picked it up</h2>
+                <p><t t-out="project.used_customers"/> customers and <t t-out="project.used_equipment"/> pieces of equipment have been worked on since the move.</p>
+            </div></t>
+    </template>
+</odoo>
