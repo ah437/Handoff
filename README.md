@@ -1,109 +1,82 @@
 # Handoff
 
-**When a deal closes, the customer shows up in billing and the service desk without anyone retyping it.**
+When a company signs a new customer, someone usually has to copy that customer's details from the sales system into billing, and then again into the support system. It's slow, details get missed, and sometimes the same customer ends up in billing twice.
 
-![Closing a deal, reviewing a possible duplicate, and seeing all three systems agree](docs/images/demo.gif)
+Handoff does that copying automatically, and asks a person when it isn't sure.
 
-I'm a Business Technology Management student, and I built this to practise the whole job of working with a software customer: work out what they need, prove a solution, get it live, support it, and check that people actually use it.
+![A deal is closed, a possible duplicate is checked, and all three systems end up with the same customer](docs/images/demo.gif)
 
-The customer is made up. Brightwater Mechanical is a heating and refrigeration service company where sales emails billing, billing retypes the customer, and the service desk retypes it again. In the scenario, new customers wait three and a half days for a first call, and one was billed twice because its name was spelled two ways.
+I'm a Business Technology Management student, and this is a personal project. I built it around a made-up heating and refrigeration company called Brightwater Mechanical, so I'd have realistic people and problems to design for.
 
-**Hiring for a specific role?** The [role guide](docs/ROLE-GUIDE.md) has a five-minute path for each one.
+## How it works
 
-## What it does
+1. A salesperson marks a deal as closed.
+2. Handoff checks that nothing important is missing, like a contact email.
+3. It looks for the same company in billing. "Harbour Foods Ltd" and "Harbor Foods Limited" are probably the same customer, so it stops and lets someone in billing decide.
+4. It sets the customer up in billing and opens a case for the support team.
+5. It updates the sales system, so everyone can see it's done.
 
-A salesperson closes a deal. The hub checks the details, looks for the same company in billing, sets the customer up everywhere and writes the result back to the CRM. If it isn't sure about a match, it stops and asks a person. If a system is down, it waits and tries again without creating anything twice.
+![The main page, showing which customers are done, retrying or missing details](docs/images/console.png)
 
-![Console showing customers that are done, retrying and missing data](docs/images/console.png)
+## More than the integration
 
-Around that sits everything else a customer needs:
+Connecting the systems is only part of the job, so I also built the parts that come before and after:
 
-![Discover, prove, launch, support and success pages](docs/images/lifecycle.gif)
+- **Discover:** enter a company's numbers to see if the project is worth doing. Sometimes the answer is no.
+- **Prove:** run six live checks, including what happens when a system goes down.
+- **Launch:** test the connections and look for bad data before going live.
+- **Support:** open a ticket with the technical details already attached.
+- **Success:** see which teams actually use it, and who might need a call.
 
-| Stage | What you can do | Why it's there |
-|---|---|---|
-| **Discover** | Enter a customer's numbers and get a recommendation, a business case and risks | It can say "don't do this" |
-| **Prove** | Run six agreed checks that cause real outages and lost replies | Evidence instead of promises |
-| **Launch** | Test the connections, check a customer list, collect sign-offs | Go-live stays blocked until it's safe |
-| **Run** | Follow each customer, decide duplicates, change matching rules | Changes are tried on past pairs first |
-| **Support** | Open a ticket with the facts attached, get a suggested article and a draft reply | Customer details stay out of bug reports |
-| **Succeed** | See who uses it, a health score with reasons, and who to call | Points at causes, not just numbers |
+![The discover, prove, launch, support and success pages](docs/images/lifecycle.gif)
 
-## How it fits together
+## The hardest part
 
-![Architecture](docs/images/architecture.svg)
+Say Handoff asks billing to create a customer. Billing does it, but the connection drops before the reply comes back. If Handoff just tries again, there are now two customers.
 
-| Tool | Why I chose it |
-|---|---|
-| Python and FastAPI | Python was the language named most often in the postings I read. FastAPI documents the API for me. |
-| PostgreSQL | One database does the queue, the history and the reporting |
-| REST, JSON, XML, OAuth 2.0, webhooks | What the three systems speak. Billing is XML on purpose, because older systems often are. |
-| OpenID Connect | People sign in with their company account, and their groups decide what they can do |
-| Postman | Lets someone check the APIs without reading my code |
+To avoid that, every record carries the ID from the sales system, and Handoff looks for that ID before creating anything. If something fails halfway, it picks up from the last finished step.
 
-## The hard parts
+I wrote about this and other decisions, including when a tool like Zapier would be the better choice, in the [architecture notes](docs/04-architecture.md).
 
-- **A reply gets lost after the work was done.** Trying again would create a second customer. Every record carries the CRM's ID, and the hub looks for it before creating anything.
-- **Two names, one company.** "Harbour Foods Ltd" and "Harbor Foods Limited" score 85%. That's too close to ignore and not enough to merge, so billing decides.
-- **A rule change could undo people's decisions.** The Settings page replays past pairs and warns about any it would now get wrong.
-- **A good score can hide a problem.** Any failing part of the health score caps the overall status.
+## Built with
 
-The [architecture notes](docs/04-architecture.md) explain these and the trade-offs, including when I'd recommend Zapier instead.
+- **Python and FastAPI** for the app and its API
+- **PostgreSQL** for the data, the job queue and the history
+- **REST APIs and webhooks** to connect the systems, using JSON for two of them and XML for the older billing system
+- **OAuth 2.0 and single sign-on**, with different access for each team
+- **pytest and Postman** for testing, with the tests running on GitHub after every push
 
-## Run it
+![How the systems connect](docs/images/architecture.svg)
 
-You need Python 3.11 or newer and PostgreSQL. I tested on Python 3.13. If you have Docker, `docker compose up -d` starts the database.
+## Try it
+
+You need Python 3.11 or newer, and Docker for the database.
 
 ```bash
+git clone https://github.com/ah437/Handoff.git && cd Handoff
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 docker compose up -d
 ./run.sh
 ```
 
-1. Open the console at http://127.0.0.1:8000, sign in and pick **Sam Rivera** to see everything.
-2. Open the sandbox at http://127.0.0.1:9000 and close the **Harbor Foods** deal.
-3. Sign out and back in as **Priya** (billing) or **Tom** (service desk) to see what changes.
+1. Open http://127.0.0.1:8000, sign in and pick **Sam Rivera**, who can see everything.
+2. Open http://127.0.0.1:9000 and close the **Harbor Foods** deal.
+3. Go back to Handoff and decide whether it's a duplicate.
 
-For the Success page, run `python tools/seed_history.py` to add eight weeks of simulated history. It's marked as simulated on screen.
-
-<details><summary>Using your own PostgreSQL instead of Docker</summary>
-
-```sql
-CREATE ROLE handoff LOGIN PASSWORD 'handoff';
-CREATE DATABASE handoff OWNER handoff;
-CREATE DATABASE handoff_test OWNER handoff;
-```
-</details>
-
-```bash
-python -m pytest                                               # 78 tests
-npx newman run postman/handoff.postman_collection.json --delay-request 250   # with the app running and a new database
-```
+To run the tests, use `python -m pytest`. To fill the Success page with sample history, use `python tools/seed_history.py`.
 
 ## What's real and what isn't
 
-- **Real:** the hub, the API calls, sign-in, retries, duplicate checks, tests and timings.
-- **Stand-ins:** the CRM, service desk, billing and identity provider run locally. The first two copy the request shapes of Salesforce and ServiceNow.
-- **Not proven yet:** the [Salesforce and ServiceNow packages](platforms) haven't been deployed to a live account. The AI reply helper was tested with a stand-in model.
-- **Made up:** the company, its people, the usage history and every dollar figure.
+The app, the API calls, the sign-in and the tests all work. The sales, support and billing systems are small versions I run locally. The first two copy how the Salesforce and ServiceNow APIs work, but I haven't connected real accounts yet. The company, its people, the sample history and the dollar figures are made up.
 
-## Documents
+I used an AI assistant while building this.
 
-| Stage | |
-|---|---|
-| Before the sale | [Discovery](docs/01-discovery.md), [requirements](docs/02-requirements.md), [process maps](docs/03-process-maps.md), [business case](docs/12-business-value.md), [pitch deck](docs/pitch-deck.pptx), [demo script](docs/09-demo-script.md), [security questionnaire](docs/14-security-questionnaire.md) |
-| Building it | [Architecture](docs/04-architecture.md), [API reference](docs/05-api-reference.md), [field mapping](docs/06-field-mapping.md), [implementation plan](docs/07-implementation-plan.md), [testing](docs/08-testing-and-uat.md), [connecting live accounts](docs/13-connect-live-accounts.md) |
-| After go-live | [User and training guide](docs/10-user-and-training-guide.md), [support runbook](docs/11-runbook.md), [help articles](kb), [customer success plan](docs/15-customer-success-plan.md) |
+## Want to dig deeper?
 
-## Why this project
+- [Discovery notes](docs/01-discovery.md) and [requirements](docs/02-requirements.md)
+- [Business case](docs/12-business-value.md) and [pitch deck](docs/pitch-deck.pptx)
+- [API reference](docs/05-api-reference.md) and [testing](docs/08-testing-and-uat.md)
+- [User guide](docs/10-user-and-training-guide.md) and [customer success plan](docs/15-customer-success-plan.md)
 
-I looked at internship postings in Canada and the US to see what employers ask for: 435 titles, and the available text of 66. Then I compared the project against them, found it stopped at go-live, and built the rest. [The research and its limits](research/README.md) · [What this covers and misses](research/COVERAGE_AUDIT.md)
-
-## My role
-
-This was an independent project. It covers the research, the customer scenario, the hub, the sandbox systems, the tests and the documents. I used an AI assistant for research, code and drafting.
-
-## What I'd do next
-
-Deploy the packages to a free Salesforce org and ServiceNow instance, then have two people run the acceptance scripts.
+Next, I want to connect it to a real Salesforce developer account.
