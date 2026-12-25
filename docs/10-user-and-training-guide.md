@@ -10,6 +10,18 @@ For billing, service desk and sales staff. No technical knowledge needed.
 | Billing | Retype each customer | Decide possible duplicates |
 | Service desk | Retype and open a case | Work the case that appears. Its status goes back to sales. |
 
+## Signing in
+
+Choose **Sign in with your company account**. What you see depends on your team:
+
+| Team | Pages | Can also |
+|---|---|---|
+| Sales | Customers, Support, Help | Check a customer again after fixing it |
+| Billing | Customers, Duplicates, Support, Help | Decide duplicates |
+| Service desk | Customers, Support, Help | |
+| IT | All of the above, plus Launch and Settings | Retry failures, change matching rules |
+| Leadership | Customers, Success, Help | Open the customer review |
+
 ## What each status means
 
 | Status | Meaning | Who acts |
@@ -23,12 +35,17 @@ For billing, service desk and sales staff. No technical knowledge needed.
 
 ## Deciding a possible duplicate
 
-1. Open **Possible duplicates**.
+1. Open **Duplicates**.
 2. Compare the two columns. Differences are highlighted.
 3. If you're unsure, call the customer or ask sales. The handoff waits.
 4. Choose **Same company, link them** or **Different company, create new**.
 
-You can't undo this from the console. If you chose wrongly, tell IT before an invoice goes out.
+You can't undo this from the console. If you chose wrongly, open a ticket before an invoice goes out.
+
+## Getting help
+
+- Each stuck customer links to a help article that says what to do.
+- Still stuck? Choose **Open a ticket** at the bottom of the customer's page. The technical details are attached for you.
 
 ## 30-minute training session
 

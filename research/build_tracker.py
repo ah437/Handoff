@@ -14,9 +14,9 @@ NOT_US = re.compile(r"\bUK\b|united kingdom|ireland|germany|france|india|singapo
 RULES = [
  ("Forward Deployed / Customer Engineer", "core", r"forward deployed|customer engineer|field engineering"),
  ("Solutions Architect", "core", r"solutions? architect"),
- ("Solutions / Sales Engineer", "core", r"solutions? engineer|sales engineer|solution integration|solutions engineering"),
+ ("Solutions / Sales Engineer", "core", r"pre-?sales|partner (solutions )?engineer|solutions? engineer|sales engineer|solution integration|solutions engineering"),
  ("Professional Services / Delivery", "core", r"professional services|delivery consultant|client consulting"),
- ("Customer Success / Technical Support", "core", r"customer success|technical support|support engineer|customer solutions|client solutions"),
+ ("Customer Success / Technical Support", "core", r"customer success|technical account|support specialist|technical support|support engineer|customer solutions|client solutions"),
  ("Implementation", "core", r"implementation"),
  ("Integration", "core", r"integration (analyst|specialist|consult)|integrations|partner integration|ai integration|data integration|power platform integration"),
  ("Technical / Technology Consultant", "core", r"technical consult|technology consult|tech consult|consulting engineer|consult"),
@@ -61,7 +61,7 @@ for src, path in (("SimplifyJobs", sys.argv[1]), ("vanshb03", sys.argv[2])):
 # Add postings found by search whose descriptions were readable but which are not in the listing data.
 from coded_source import D
 TIER = {c: t for c, t, _ in RULES}
-SEPARATE = {"Salesforce Implementation Intern", "2027 Platforms & Business Consulting Intern", "Technology Solutions Co-op, Personal Insurance - Fall 2026"}
+SEPARATE = {"Associate Technical Account Intern", "Associate Delivery Consultant Intern - AIML, Professional Services", "Salesforce Implementation Intern", "2027 Platforms & Business Consulting Intern", "Technology Solutions Co-op, Personal Insurance - Fall 2026"}
 for d in D:
     k = key(d["company"], d["title"]) + (d["country"],)
     toks = set(k[1].split())

@@ -164,7 +164,7 @@ def test_wrong_stage_is_not_processed(env):
 
 
 def test_console_requires_login(env):
-    for path in ("/", "/reviews", "/runs/1", "/api/runs/1"):
+    for path in ("/", "/reviews", "/runs/1", "/api/runs/1", "/launch", "/support", "/success"):
         assert httpx.get(HUB + path).status_code == 401
     assert httpx.get(HUB + "/", auth=("admin", "nope")).status_code == 401
 

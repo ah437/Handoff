@@ -18,6 +18,12 @@ Priority uses MoSCoW: M = must, S = should, C = could. Each requirement links to
 | F10 | Find closed deals whose webhook never arrived | Elise | S | `test_reconcile_finds_missed_deal` |
 | F11 | Let IT retry a failed handoff from the console | Elise | M | `test_outage_exhausts_then_manual_retry` |
 | F12 | Invoice the customer automatically | Priya | Out of scope | |
+| F13 | Work out from discovery answers whether the project is worth doing | Dana | S | `test_recommendation_can_say_no`, `test_business_case_by_hand` |
+| F14 | Run the agreed proof-of-concept checks and keep the evidence | Elise | S | `test_proof_of_concept_passes_and_records_evidence` |
+| F15 | Check the connections and an existing customer list before go-live | Elise | M | `test_connection_checks_find_real_problems`, `test_customer_file_check` |
+| F16 | Try new matching rules on past pairs before using them | Priya | S | `test_rule_change_is_tried_then_used` |
+| F17 | Open a ticket with the technical facts attached | Elise | S | `test_ticket_from_failure_to_close` |
+| F18 | Show which teams use it, a health score, and what to do next | Dana | S | `test_health_score_by_hand`, `test_quiet_billing_with_waiting_reviews_is_one_action` |
 
 ## Non-functional
 
@@ -29,6 +35,8 @@ Priority uses MoSCoW: M = must, S = should, C = could. Each requirement links to
 | N4 | Unsigned, altered or old webhooks are refused | 401 | `test_bad_signature_rejected`, `test_old_signature_rejected` |
 | N5 | OAuth tokens are renewed without failing the handoff | Automatic | `test_expired_token_is_refreshed` |
 | N6 | The console needs a login and blocks cross-site form posts | 401 / 403 | `test_console_requires_login`, `test_cross_site_post_blocked` |
+| N10 | People sign in with their company account, and roles are enforced on the server | OpenID Connect | `test_sign_in_with_each_role`, `test_roles_are_enforced_on_the_server` |
+| N11 | Tickets, bug reports and AI drafts leave out customer details | None included | `test_diagnostics_leave_out_customer_details`, `test_ai_draft_sends_only_redacted_facts_and_falls_back` |
 | N7 | Every step is recorded with what was sent and returned, without secrets | All steps | `test_happy_path`, `test_no_secrets_in_step_log` |
 | N8 | Late case updates never overwrite newer ones | Newest wins | `test_out_of_order_case_update_ignored` |
 | N9 | Two IT staff can run it | One service, one database | [Runbook](11-runbook.md) |

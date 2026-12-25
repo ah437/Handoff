@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% block title %}Customers - Handoff{% endblock %}
 {% block refresh %}{% if runs|selectattr('status','in',['queued','running','waiting_retry'])|list %}<meta http-equiv="refresh" content="2">{% endif %}{% endblock %}
-{% block main %}<h1>Customer handoffs</h1><p class="sub">Each row is one signed deal on its way from the CRM to billing and the service desk.</p>
+{% block main %}<div class="head"><div><h1>Customers</h1><p class="sub">Each row is one signed deal on its way from the CRM to billing and the service desk.</p></div>{% if person.can('retry') %}<form method="post" action="/missed"><button class="alt">Check for missed deals</button></form>{% endif %}</div>
+{% if found is not none %}<p class="sim">{{ 'No missed deals. Everything closed in the CRM is here.' if found == '0' else found ~ ' missed deals found and started.' }}</p>{% endif %}
 <nav class="filters" aria-label="Filter by status"><a href="/" {% if not status %}aria-current="true"{% endif %}>All {{ counts.values()|sum }}</a>
 {% for k in ['needs_review','needs_data','failed','waiting_retry','completed'] %}<a href="/?status={{ k }}" {% if status==k %}aria-current="true"{% endif %}>{{ LABELS[k] }} {{ counts.get(k,0) }}</a>{% endfor %}</nav>
 <div class="card scroll">{% if runs %}<table><thead><tr><th>Customer</th><th>Progress</th><th>Status</th><th>Billing no.</th><th>Case</th><th>What to know</th></tr></thead><tbody>

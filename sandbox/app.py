@@ -23,10 +23,13 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.templating import Jinja2Templates
 
+from . import idp
+
 HUB = os.getenv("HUB_URL", "http://127.0.0.1:8000")
 SECRET = os.getenv("WEBHOOK_SECRET", "sandbox-webhook-secret")
 SEED = json.loads((Path(__file__).parent / "seed.json").read_text())
 app = FastAPI(title="Sandbox systems")
+app.include_router(idp.router)
 templates = Jinja2Templates(directory=Path(__file__).parent)
 S, lock = {}, threading.RLock()
 
@@ -35,7 +38,7 @@ def reset():
     S.clear()
     S.update(copy.deepcopy(SEED))
     S.update(desk={"customer_account": {}, "customer_contact": {}, "sn_customerservice_case": {}},
-             tokens={}, down={}, drop_reply={}, webhooks_off=False, calls={"crm": 0, "servicedesk": 0, "billing": 0})
+             tokens={}, down={}, drop_reply={}, webhooks_off=False, locked=[], hidden=[], calls={"crm": 0, "servicedesk": 0, "billing": 0})
     for o in S["Opportunity"].values():
         o["CloseDate"] = date.today().isoformat()
 
@@ -91,6 +94,13 @@ EXPIRED = [{"message": "Session expired or invalid", "errorCode": "INVALID_SESSI
 @app.post("/crm/services/oauth2/token")
 async def crm_token(request: Request):
     return await issue_token(request, "crm")
+
+
+@app.get(CRM + "/sobjects/{kind}/describe")
+def crm_describe(request: Request, version: str, kind: str):
+    if not allowed(request, "crm"):
+        return JSONResponse(EXPIRED, 401)
+    return {"name": kind, "fields": [{"name": f, "updateable": f != "Id" and f not in S["locked"]} for f in next(iter(S[kind].values())) if f not in S["hidden"]]}
 
 
 @app.get(CRM + "/sobjects/{kind}/{rid}")
@@ -175,7 +185,7 @@ def billing_search(request: Request, name: str = "", postalCode: str = ""):
     if request.headers.get("x-api-key") != "sandbox-billing-key":
         return xml_error(401, "Invalid key")
     rows = [c for c in S["billing"].values()
-            if (name and name.lower() in c["companyName"].lower()) or (postalCode and c["postalCode"] == postalCode)]
+            if not (name or postalCode) or (name and name.lower() in c["companyName"].lower()) or (postalCode and c["postalCode"] == postalCode)]
     return Response(xml("customers", rows), media_type="application/xml")
 
 
@@ -228,9 +238,42 @@ async def fault(request: Request):
     S["down"].update(body.get("down", {}))
     S["drop_reply"].update(body.get("drop_reply", {}))
     S["webhooks_off"] = body.get("webhooks_off", S["webhooks_off"])
+    S["locked"], S["hidden"] = body.get("locked", S["locked"]), body.get("hidden", S["hidden"])
     if body.get("expire_tokens"):
         S["tokens"].clear()
     return {"ok": True}
+
+
+NAMES = ["Alder", "Birchmount", "Clearwell", "Dunmore", "Elmhurst", "Fairlawn", "Glenrock", "Hawthorn", "Ironbridge", "Juniper", "Kestrel", "Larkspur"]
+TRADES = ["Dairy", "Printing", "Pharmacy", "Curling Club", "Brewing", "Seafoods", "Laundry", "Robotics"]
+
+
+@app.post("/control/scenario")
+async def scenario(request: Request):
+    """Add a fresh invented customer, so checks never depend on or disturb the demo records."""
+    kind = (await request.json()).get("kind", "clean")
+    with lock:
+        n = len(S["Account"]) + 1
+        name = f"{NAMES[n % len(NAMES)]} {TRADES[n * 5 % len(TRADES)]} {n}"
+        a, c, o = (f"{p}SBX{n:09}" for p in ("001", "003", "006"))
+        code = f"M{n % 9 + 1}K 4T{n % 10}"
+        S["Account"][a] = dict(Id=a, Name=f"{name} Limited", BillingStreet=f"{n} Test Road", BillingCity="Toronto", BillingState="ON", BillingPostalCode=code,
+                               BillingCountry="Canada", Phone=f"647-555-{n:04}", Billing_Customer_Id__c=None, Service_Account_Id__c=None, Onboarding_Case__c=None, Onboarding_Status__c=None)
+        S["Contact"][c] = dict(Id=c, AccountId=a, FirstName="Test", LastName="Contact", Email="" if kind == "no_email" else f"site{n}@example.com", Phone="")
+        S["Opportunity"][o] = dict(Id=o, AccountId=a, Name="Proof of concept", Amount=1000, CloseDate=date.today().isoformat(), StageName="Negotiation")
+        if kind == "lookalike":
+            b = f"BC-{2200 + len(S['billing']) + 1}"
+            S["billing"][b] = dict(id=b, externalRef="", companyName=f"{name} Ltd", street=f"{n} Test Rd", city="Toronto", region="ON", postalCode=code.replace(" ", ""),
+                                   country="Canada", phone="", billingEmail="")
+    return {"account_id": a, "opportunity_id": o}
+
+
+@app.post("/control/count")
+async def count(request: Request):
+    ref = (await request.json())["account_id"]
+    ids = [i for i, r in S["desk"]["customer_account"].items() if r["u_crm_id"] == ref]
+    return {"billing": sum(c["externalRef"] == ref for c in S["billing"].values()), "desk_accounts": len(ids),
+            "cases": sum(c["account"] in ids for c in S["desk"]["sn_customerservice_case"].values())}
 
 
 @app.post("/control/contact/{account_id}")
@@ -247,7 +290,7 @@ def state():
 @app.get("/")
 def screen(request: Request):
     rows = []
-    for o in S["Opportunity"].values():
+    for o in [o for o in S["Opportunity"].values() if o["Name"] != "Proof of concept"]:
         a = S["Account"][o["AccountId"]]
         rows.append({"opp": o, "account": a,
                      "billing": S["billing"].get(a["Billing_Customer_Id__c"] or "") or next((c for c in S["billing"].values() if c["externalRef"] == a["Id"]), None),

@@ -9,7 +9,9 @@
 | Webhook receiver | Checks the signature, stores the event, answers in milliseconds |
 | Worker | Carries out the steps one at a time and records each one |
 | PostgreSQL | Holds the queue, the step log, the ID links and review decisions |
-| Console | Shows progress; lets people decide matches and retry failures |
+| Console | Discovery, proof of concept, launch checks, customers, duplicates, support, health and settings. Each role sees only its own pages. |
+| Sign-in | OpenID Connect with PKCE. Groups from the identity provider become roles through `config/roles.json`. |
+| Activity log | Who did what. It is both the audit trail and the source for adoption figures. |
 | Connectors | One each for the CRM (REST/JSON, OAuth), service desk (REST/JSON, OAuth) and billing (XML, API key) |
 | Sandbox | Stand-ins for the three systems, used for local runs and tests |
 
@@ -76,8 +78,18 @@ stateDiagram-v2
 
 **D7. Sandboxes that copy real API shapes.** I built against local stand-ins so anyone can run the project without accounts. They follow the documented request shapes for the Salesforce REST API and ServiceNow Table API, but cover only the calls this project makes. Working here does not prove it works against a live org; see [connecting real accounts](13-connect-live-accounts.md).
 
+**D8. Groups decide roles, not a user list in the hub.** The customer's IT team already adds and removes people in one place. The cost is that a group change only applies at the next sign-in, at most eight hours later.
+
+**D9. The health score is a plain sum.** Five parts, with weights in `config/health.json`, and a reason beside each one. A customer success manager can explain it on a call. The weights are my judgement and have not been tested against customers who stayed or left.
+
+**D10. AI only drafts, and only from redacted facts.** The optional reply helper gets the error, the step and the help article. It never gets names or contact details, and a person must save the reply. Without a key, or if the call fails, a template is used. I kept AI away from duplicate matching, because Priya needs a reason she can check.
+
+**D11. The proof of concept runs in the product.** Each check creates its own test customer and causes a real outage or a lost reply. It refuses to run outside the sandbox, because it breaks things on purpose.
+
 ## Limits
 
 - One worker. More would need a per-account lock.
 - The step log contains contact details, so the database needs the same care as the CRM.
-- Console access is one shared login. A real rollout should use the company's single sign-on.
+- One local admin login remains for scripts and for when single sign-on is down. Its password must be changed before go-live, and the launch page checks that.
+- The local login has no lockout after repeated wrong passwords. Put the hub behind a proxy that limits attempts.
+- One deployment serves one customer. Watching several customers side by side would need a customer ID on every table.

@@ -36,3 +36,20 @@ CONSOLE_PASSWORD = env("CONSOLE_PASSWORD", "handoff-demo")
 # First wait before a retry. It doubles each time. Tests use a tiny value.
 RETRY_BASE_SECONDS = float(env("RETRY_BASE_SECONDS", "5"))
 WORKER_POLL_SECONDS = float(env("WORKER_POLL_SECONDS", "0.3"))
+
+# Single sign-on. Any OpenID Connect provider works; the sandbox includes a small one.
+OIDC_ISSUER = env("OIDC_ISSUER", f"{SANDBOX}/idp")
+OIDC_CLIENT_ID = env("OIDC_CLIENT_ID", "handoff-console")
+OIDC_CLIENT_SECRET = env("OIDC_CLIENT_SECRET", "sandbox-oidc-secret")
+SESSION_SECRET = env("SESSION_SECRET", "sandbox-session-secret")
+HTTPS_ONLY = env("HTTPS_ONLY", "false").lower() == "true"
+ROLES = json.loads((ROOT / "config" / "roles.json").read_text())
+HEALTH = json.loads((ROOT / "config" / "health.json").read_text())
+BUSINESS = json.loads((ROOT / "config" / "business_case.json").read_text())
+
+# Optional writing help for support replies. Off unless a key is set.
+AI_API_KEY = env("AI_API_KEY", "")
+AI_URL = env("AI_URL", "https://api.anthropic.com/v1/messages")
+AI_MODEL = env("AI_MODEL", "claude-haiku-5-5")
+
+IS_SANDBOX = CRM_URL.startswith(SANDBOX)

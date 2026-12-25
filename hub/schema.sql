@@ -45,3 +45,90 @@ CREATE TABLE IF NOT EXISTS reviews (
     decided_by  text,
     decided_at  timestamptz
 );
+
+-- Who did what. Also the raw data for adoption reporting.
+CREATE TABLE IF NOT EXISTS activity (
+    id          serial PRIMARY KEY,
+    person      text NOT NULL,
+    role        text NOT NULL,
+    action      text NOT NULL,
+    detail      text,
+    simulated   boolean NOT NULL DEFAULT false,
+    created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS activity_when ON activity (created_at);
+
+-- Every matching decision, so a rule change can be tried on past pairs first.
+CREATE TABLE IF NOT EXISTS match_log (
+    run_id     int PRIMARY KEY REFERENCES runs(id) ON DELETE CASCADE,
+    incoming   jsonb NOT NULL,
+    candidate  jsonb,
+    score      numeric NOT NULL,
+    verdict    text NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS rule_versions (
+    id            serial PRIMARY KEY,
+    auto_link_at  numeric NOT NULL,
+    review_at     numeric NOT NULL,
+    reason        text NOT NULL,
+    changed_by    text NOT NULL,
+    created_at    timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS assessments (
+    id          serial PRIMARY KEY,
+    company     text NOT NULL,
+    answers     jsonb NOT NULL,
+    created_by  text NOT NULL,
+    created_at  timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS poc_runs (
+    id          serial PRIMARY KEY,
+    status      text NOT NULL DEFAULT 'running',
+    results     jsonb NOT NULL DEFAULT '[]',
+    started_by  text NOT NULL,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    finished_at timestamptz
+);
+
+CREATE TABLE IF NOT EXISTS preflight_runs (
+    id          serial PRIMARY KEY,
+    results     jsonb NOT NULL,
+    created_by  text NOT NULL,
+    created_at  timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS signoffs (
+    item        text PRIMARY KEY,
+    signed_by   text NOT NULL,
+    signed_at   timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS tickets (
+    id           serial PRIMARY KEY,
+    run_id       int REFERENCES runs(id) ON DELETE SET NULL,
+    title        text NOT NULL,
+    severity     int NOT NULL CHECK (severity BETWEEN 1 AND 4),
+    status       text NOT NULL DEFAULT 'open',    -- open | waiting | escalated | closed
+    article      text,
+    diagnostics  jsonb NOT NULL DEFAULT '{}',
+    root_cause   text,
+    resolution   text,
+    opened_by    text NOT NULL,
+    simulated    boolean NOT NULL DEFAULT false,
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    respond_by   timestamptz NOT NULL,
+    responded_at timestamptz,
+    closed_at    timestamptz
+);
+
+CREATE TABLE IF NOT EXISTS ticket_notes (
+    id          serial PRIMARY KEY,
+    ticket_id   int NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    kind        text NOT NULL,                    -- internal | reply | status
+    body        text NOT NULL,
+    author      text NOT NULL,
+    created_at  timestamptz NOT NULL DEFAULT now()
+);

@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block title %}Handoff{% endblock %}{% block main %}<div class="card login"><h1>That didn't work</h1><p class="sub">{{ message }}</p><a class="button" href="{{ '/' if person else '/login' }}">{{ 'Back to customers' if person else 'Go to sign in' }}</a></div>{% endblock %}

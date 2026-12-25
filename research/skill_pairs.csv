@@ -1,61 +1,61 @@
 skill_a,skill_b,postings
-Technical documentation,Requirements gathering,9
-Technical documentation,Testing and test cases,9
-Requirements gathering,Solution design,8
-Requirements gathering,Testing and test cases,8
+Technical documentation,Requirements gathering,11
+Technical documentation,Testing and test cases,11
+Requirements gathering,Solution design,11
+Taking part in customer meetings,Technical documentation,10
+Taking part in customer meetings,Solution design,10
+Requirements gathering,Testing and test cases,9
+AI tools / AI solutions,Solution design,9
+Taking part in customer meetings,Requirements gathering,9
+Platform configuration,Technical documentation,8
+Technical documentation,Solution design,8
+Product demonstrations,Product knowledge,8
+Product demonstrations,Presentations,8
+Technical documentation,Implementation support,8
+Implementation support,Requirements gathering,8
+AI tools / AI solutions,Programming / scripting (general),8
+Cloud platforms,Solution design,7
 Programming / scripting (general),Application integrations,7
+Programming / scripting (general),Requirements gathering,7
+Programming / scripting (general),Solution design,7
+Platform configuration,Requirements gathering,7
+Data analysis,Technical documentation,7
+Product demonstrations,Customer / technical discovery,7
+Technical documentation,Process mapping,7
 Application integrations,Testing and test cases,7
-Product demonstrations,Product knowledge,7
-AI tools / AI solutions,Programming / scripting (general),7
-Programming / scripting (general),Requirements gathering,6
-Platform configuration,Technical documentation,6
-Product demonstrations,Customer / technical discovery,6
-Technical documentation,Solution design,6
+JSON,REST APIs,7
+Demonstrating business value,Product demonstrations,7
+Taking part in customer meetings,Product knowledge,7
+Taking part in customer meetings,Explaining technical ideas simply,7
+Implementation support,Testing and test cases,7
+Programming / scripting (general),Taking part in customer meetings,7
+Taking part in customer meetings,Implementation support,7
+AI tools / AI solutions,Taking part in customer meetings,7
+Programming / scripting (general),Python,6
+Platform configuration,Testing and test cases,6
+Data analysis,Requirements gathering,6
+Product demonstrations,Proof of concepts,6
+Product demonstrations,Solution design,6
+Customer / technical discovery,Solution design,6
+Explaining technical ideas simply,Solution design,6
 Application integrations,REST APIs,6
-JSON,REST APIs,6
+Process mapping,Requirements gathering,6
+Python,Solution design,6
 REST APIs,Testing and test cases,6
 Solution design,Testing and test cases,6
-Product demonstrations,Presentations,6
-AI tools / AI solutions,Solution design,6
-Implementation support,Requirements gathering,6
+Demonstrating business value,Presentations,6
+Taking part in customer meetings,Product demonstrations,6
 Testing and test cases,Troubleshooting,6
+REST APIs,Troubleshooting,6
 AI tools / AI solutions,Workflow automation,6
 Application integrations,Troubleshooting,6
+AI tools / AI solutions,Process improvement,6
+Product adoption,Taking part in customer meetings,6
+Programming / scripting (general),Technical documentation,5
+Programming / scripting (general),REST APIs,5
 Programming / scripting (general),Testing and test cases,5
-Platform configuration,Requirements gathering,5
-Platform configuration,Testing and test cases,5
-Data analysis,Technical documentation,5
-Customer / technical discovery,Solution design,5
-Technical documentation,Process mapping,5
-Application integrations,JSON,5
-JSON,Testing and test cases,5
-Technical documentation,Product knowledge,5
-Demonstrating business value,Product demonstrations,5
-Taking part in customer meetings,Product knowledge,5
-Taking part in customer meetings,Technical documentation,5
-Technical documentation,Implementation support,5
-Implementation support,Testing and test cases,5
-REST APIs,Troubleshooting,5
-Taking part in customer meetings,Requirements gathering,5
-AI tools / AI solutions,Taking part in customer meetings,5
-Programming / scripting (general),Taking part in customer meetings,5
-AI tools / AI solutions,Application integrations,5
-Programming / scripting (general),Python,4
-Programming / scripting (general),REST APIs,4
-Programming / scripting (general),Solution design,4
-Platform configuration,Application integrations,4
-Platform configuration,Process mapping,4
-Platform configuration,Solution design,4
-Data analysis,Process mapping,4
-Data analysis,Requirements gathering,4
-Product demonstrations,Technical documentation,4
-Product demonstrations,Requirements gathering,4
-Product demonstrations,Solution design,4
-Customer / technical discovery,Requirements gathering,4
-Explaining technical ideas simply,Requirements gathering,4
-Explaining technical ideas simply,Solution design,4
-Application integrations,Postman,4
-Application integrations,Requirements gathering,4
-JSON,Postman,4
-Postman,REST APIs,4
-Postman,Testing and test cases,4
+Platform configuration,Process mapping,5
+Platform configuration,Solution design,5
+Data analysis,Process mapping,5
+Data analysis,Solution design,5
+Product demonstrations,Technical documentation,5

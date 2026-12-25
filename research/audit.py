@@ -5,20 +5,21 @@ For every skill mention in a role's postings: 1 if the repository shows it, 0.5 
 import csv, re, collections as C
 P = list(csv.DictReader(open("coded_descriptions.csv"))); M = {r["skill"]: r for r in csv.DictReader(open("skills_matrix.csv"))}
 from rank_skills import S
-SHOWN = set("rest_api json xml postman api_testing integration_testing testing python sql webhooks oauth api_docs integrations data_mapping troubleshooting coding automation version_control data_quality requirements documentation solution_design process_mapping future_state gap_analysis trade_offs business_value poc problem_solving".split())
-PART = {"javascript": "a few lines in the sandbox screen", "configuration": "rules file, not a vendor platform", "implementation": "plan and working build, no live rollout",
+SHOWN = set("rest_api json xml postman api_testing integration_testing testing python sql webhooks oauth api_docs integrations data_mapping troubleshooting coding automation version_control data_quality requirements documentation solution_design process_mapping future_state gap_analysis trade_offs business_value poc problem_solving customer_health support_tickets sso data_analysis configuration".split())
+PART = {"javascript": "the ServiceNow script", "implementation": "plan and working build, no live rollout",
  "process_improvement": "designed and modelled, not proven at a company", "project_coordination": "plan only", "uat": "scripts written, nobody outside has signed them", "training": "materials written, not delivered",
- "onboarding": "guide and automated process, no real customers", "demos": "script and working build; you still have to present it", "presentations": "script only", "discovery": "simulated meeting",
- "communication": "written side only", "explain_technical": "written side only", "stakeholders": "map only", "objection_handling": "prepared answers only", "salesforce": "API shape in a sandbox, not a live org",
- "servicenow": "API shape in a sandbox, not a live instance", "crm": "sandbox", "erp": "simple billing stand-in", "data_analysis": "business case only"}
+ "onboarding": "guide and automated process, no real customers", "demos": "script, deck and working build; you still have to present it", "presentations": "deck and script; you still have to present it", "discovery": "simulated meeting",
+ "communication": "written side only", "explain_technical": "written side only", "stakeholders": "map only", "objection_handling": "prepared answers only", "salesforce": "API shape in a sandbox, plus a package not yet deployed",
+ "servicenow": "API shape in a sandbox, plus a package not yet deployed", "crm": "sandbox", "erp": "simple billing stand-in", "ai": "one small, optional feature, tested with a stand-in model", "adoption": "tracked and reported, on simulated history", "cloud": "container files only, not hosted anywhere", "data_migration": "checks a customer list, does not load it"}
 WHERE = {k: v[3] for k, v in S.items()}
 def sk(p): return set((p["skills_in_duties"] + " " + p["skills_required"] + " " + p["skills_preferred"]).split())
 def role(p):
     t = p["title"]; c = p["category"]
     if c == "Solutions / Sales Engineer":
         return "Solutions Consulting" if re.search(r"consult", t, re.I) else "Sales Engineering" if re.search(r"sales", t, re.I) else "Solutions Engineering"
+    if re.search(r"technical account", t, re.I): return "Technical Account Management"
     return {"Technical / Technology Consultant": "Technical Consulting", "Implementation": "Implementation Consulting", "Customer Success / Technical Support": "Customer Success Engineering",
-            "Enterprise Platforms": "Enterprise Solutions", "Integration": "Integration Consulting", "Professional Services / Delivery": "Professional Services"}.get(c, "Other")
+            "Enterprise Platforms": "Enterprise Solutions", "Integration": "Integration Consulting", "Business Systems Analyst": "Business Systems Analysis", "Forward Deployed / Customer Engineer": "Customer and Forward Deployed Engineering", "Professional Services / Delivery": "Professional Services"}.get(c, "Other")
 R = C.defaultdict(list)
 for p in P: R[role(p)].append(p)
 def val(k): return 1 if k in SHOWN else .5 if k in PART else 0
@@ -33,9 +34,8 @@ Each time a posting mentions a skill, the project gets 1 point if the repository
 | Role | Postings read | Coverage | Biggest gaps |
 |---|--:|--:|---|
 """
-for r in ["Solutions Engineering", "Sales Engineering", "Solutions Consulting", "Technical Consulting", "Implementation Consulting", "Customer Success Engineering", "Technical Account Management", "Enterprise Solutions", "Integration Consulting", "Professional Services"]:
+for r in ["Solutions Engineering", "Sales Engineering", "Solutions Consulting", "Technical Consulting", "Implementation Consulting", "Customer Success Engineering", "Technical Account Management", "Enterprise Solutions", "Integration Consulting", "Professional Services", "Business Systems Analysis", "Customer and Forward Deployed Engineering"]:
     ps = R[r]
-    if r == "Technical Account Management": o += f"| {r} | 0 | Not scored | No intern posting with this title turned up |\n"; continue
     m = [k for p in ps for k in sk(p)]
     gap = C.Counter()
     for k in m: gap[k] += 1 - val(k)
@@ -50,17 +50,31 @@ for k, v in sorted(S.items(), key=lambda kv: -int(M.get(kv[1][0], {"postings": 0
     ev = v[3] if st == "Yes" else f"{PART[k]}" + (f" ({v[3]})" if "docs/" in v[3] else "") if st == "Partly" else "None"
     o += f"| {v[0]} | {r['postings']} ({r['percent']}) | {st} | {ev} |\n"
 o += """
-## Gaps, and how to close them
+## Before and after this round
+
+The first version is scored against the same postings, so the change comes from the project and not from the sample.
+
+BEFORE_AFTER
+
+## Gaps that code can't close
 
 | Gap | Why it matters | Realistic next step |
 |---|---|---|
-| AI tools | The most mentioned technical skill in this sample | A small, separate project. I left it out here because adding it would not have helped the customer problem. |
-| Live Salesforce and ServiceNow | Named in postings, and the sandbox is not proof | Follow [doc 13](../docs/13-connect-live-accounts.md) with free developer accounts. This is the most valuable next step. |
-| Real customer conversations | Mentioned by a third of the postings | A campus club, a family business or a volunteer IT project |
-| Presenting live | Core to sales engineering | Record the 10-minute demo and get feedback |
+| Live Salesforce and ServiceNow | Named in postings, and a sandbox is not proof | Deploy the [platform packages](../platforms) to free developer accounts. This is the most valuable next step. |
+| Real customer conversations | One of the most common responsibilities | A campus club, a family business or a volunteer IT project |
+| Presenting live | Core to sales engineering | Record the 10-minute demo with the [deck](../docs/pitch-deck.pptx) and get feedback |
 | Working in a team | The most mentioned skill overall | Case competitions, group projects, open-source pull requests |
-| Outside sign-off | UAT without a user is only a script | Ask two people to run the six scripts and write down what confused them |
+| Outside sign-off | Acceptance scripts without a user are only scripts | Ask two people to run them and write down what confused them |
+| Cloud | Preferred in several US postings | Host the container on a free tier, or take an entry-level cloud course |
 | Jira, Confluence, Agile | Common in Canadian bank and insurance postings | Use a free Jira board for the live connection work |
-| Cloud basics | Preferred in some US postings | An entry-level AWS, Azure or Google Cloud course |
 """
+OLD_SHOWN = SHOWN - set("customer_health support_tickets sso data_analysis configuration".split())
+OLD_PART = (set(PART) | {"configuration", "data_analysis"}) - {"ai", "adoption", "cloud", "data_migration"}
+def old(k): return 1 if k in OLD_SHOWN else .5 if k in OLD_PART else 0
+t = "| Role | First version | Now |\n|---|--:|--:|\n"
+for r, ps in sorted(R.items(), key=lambda x: x[0]):
+    m = [k for p in ps for k in sk(p)]
+    if r != "Other": t += f"| {r} | {sum(map(old, m)) / len(m):.0%} | {sum(map(val, m)) / len(m):.0%} |\n"
+t += f"| **All {len(P)} postings** | **{sum(map(old, allm)) / len(allm):.0%}** | **{sum(map(val, allm)) / len(allm):.0%}** |"
+o = o.replace("BEFORE_AFTER", t)
 open("COVERAGE_AUDIT.md", "w").write(o); print(o)

@@ -36,7 +36,7 @@ def servers():
 
 @pytest.fixture(autouse=True)
 def clean():
-    db.run("TRUNCATE runs, steps, links, reviews RESTART IDENTITY CASCADE")
+    db.run("TRUNCATE runs, steps, links, reviews, activity, match_log, rule_versions, assessments, poc_runs, preflight_runs, signoffs, tickets, ticket_notes RESTART IDENTITY CASCADE")
     httpx.post(f"{SANDBOX}/control/reset")
 
 

@@ -58,7 +58,10 @@ def match_billing(run, ctx):
     if ours:
         save_link(account_id, billing_id=ours["id"])
         return {"billing_id": ours["id"]}, f"Found billing customer {ours['id']}, created for this account earlier"
-    verdict, score, reasons, candidate = matching.best(incoming, list(found.values()))
+    verdict, score, reasons, candidate = matching.best(incoming, list(found.values()), matching.current_rules())
+    db.run("INSERT INTO match_log (run_id, incoming, candidate, score, verdict) VALUES (%s,%s,%s,%s,%s) ON CONFLICT (run_id) DO UPDATE "
+           "SET candidate = excluded.candidate, score = excluded.score, verdict = excluded.verdict",
+           (run["id"], Jsonb(incoming), Jsonb(candidate) if candidate else None, score, verdict))
     if verdict == "link":
         save_link(account_id, billing_id=candidate["id"])
         return {"billing_id": candidate["id"]}, f"Linked to existing billing customer {candidate['id']} (match {score:.0%})"

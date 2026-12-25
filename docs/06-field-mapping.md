@@ -36,4 +36,4 @@ The code is in `hub/mapping.py`.
 
 A score of 0.92 or more links automatically. From 0.65 up to 0.92, a person decides. Below 0.65, a new customer is created. If two candidates both reach 0.92, a person decides.
 
-The weights and cut-offs are my starting judgement. At a real customer I would score a few hundred known pairs with the billing team first, then adjust `config/rules.json`.
+The weights and cut-offs are my starting judgement. At a real customer I would score a few hundred known pairs with the billing team first, then change the cut-offs on the **Settings** page. It replays past pairs first and warns if a change would go against what a person already decided. Starting values are in `config/rules.json`.

@@ -7,7 +7,7 @@ from . import config
 
 
 def connect():
-    return psycopg.connect(config.DATABASE_URL, row_factory=dict_row, autocommit=True)
+    return psycopg.connect(config.DATABASE_URL, row_factory=dict_row, autocommit=True, options="-c timezone=UTC")
 
 
 def init():

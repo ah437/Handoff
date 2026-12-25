@@ -13,7 +13,11 @@ A plan for a six-week rollout at the fictional customer. Dates and effort are es
 
 ## Go-live checklist
 
+The **Launch** page tracks the parts that can be checked or signed there, and lists what still blocks go-live.
+
 - [ ] All UAT scripts signed
+- [ ] Connection checks pass on the Launch page
+- [ ] The current customer list has been checked for duplicates and missing details
 - [ ] Production secrets are set outside the code, and test secrets are no longer valid
 - [ ] API accounts have only the access listed in [doc 13](13-connect-live-accounts.md)
 - [ ] Database backup restored once as a test

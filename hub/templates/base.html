@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-{% block refresh %}{% endblock %}<title>{% block title %}Handoff{% endblock %}</title><link rel="stylesheet" href="/static/console.css"></head>
-<body><header><div class="in"><b>Handoff</b><nav style="display:flex;gap:22px">
-<a href="/" {% if request.url.path != '/reviews' %}aria-current="page"{% endif %}>Customers</a>
-<a href="/reviews" {% if request.url.path == '/reviews' %}aria-current="page"{% endif %}>Possible duplicates{% if open_reviews %}<span class="n">{{ open_reviews }}</span>{% endif %}</a>
-</nav></div></header><main>{% block main %}{% endblock %}</main></body></html>
+{% block refresh %}{% endblock %}<title>{% block title %}Handoff{% endblock %}</title><link rel="stylesheet" href="/static/console.css"></head><body>
+{% if person %}{% set path = request.url.path %}<header><div class="in"><b>Handoff</b><nav aria-label="Main">
+{% for perm, href, label in [('presales','/discover','Discover'),('presales','/prove','Prove'),('launch','/launch','Launch'),('view','/','Customers'),('view','/reviews','Duplicates'),('support','/support','Support'),('success','/success','Success'),('configure','/settings','Settings'),('view','/help','Help')] %}
+{% if person.can(perm) %}<a href="{{ href }}" {% if (href != '/' and path.startswith(href)) or (href == '/' and (path == '/' or path.startswith('/runs'))) %}aria-current="page"{% endif %}>{{ label }}{% if href == '/reviews' and open_reviews %}<span class="n">{{ open_reviews }}</span>{% endif %}</a>{% endif %}{% endfor %}
+</nav><form method="post" action="/logout" class="who"><span>{{ person.name }}, {{ person.team }}</span><button>Sign out</button></form></div></header>{% endif %}
+<main>{% block main %}{% endblock %}</main></body></html>

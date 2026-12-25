@@ -45,6 +45,8 @@ The expected case leaves 12 minutes per contract for reviews and corrections, be
 
 ## What I would measure after go-live
 
+The **Success** page already records the number of customers set up, duplicates stopped, setup time and who uses it. These still need someone to collect them:
+
 | Measure | How |
 |---|---|
 | Time from closed deal to first call | CRM close time against the case's first activity |
