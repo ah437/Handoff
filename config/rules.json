@@ -1,0 +1,22 @@
+{
+  "matching": {
+    "weights": {"name": 0.6, "postal_code": 0.25, "phone_or_domain": 0.15},
+    "auto_link_at": 0.92,
+    "review_at": 0.65
+  },
+  "required_fields": {
+    "account.Name": "Company name",
+    "account.BillingStreet": "Billing street",
+    "account.BillingCity": "Billing city",
+    "account.BillingPostalCode": "Billing postal code",
+    "contact.LastName": "Site contact name",
+    "contact.Email": "Site contact email"
+  },
+  "case_status_to_crm": {
+    "1": "Case opened",
+    "10": "In progress",
+    "18": "Waiting on customer",
+    "6": "Onboarded"
+  },
+  "retry": {"max_attempts": 5, "max_wait_seconds": 900}
+}

@@ -1,0 +1,7 @@
+# PostgreSQL only. The app itself runs with ./run.sh.
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_USER: handoff, POSTGRES_PASSWORD: handoff, POSTGRES_DB: handoff}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["./tools/create_test_db.sql:/docker-entrypoint-initdb.d/test.sql:ro"]
